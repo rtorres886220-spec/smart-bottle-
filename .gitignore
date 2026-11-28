@@ -8,3 +8,4 @@ textures_src/
 node_modules/
 __pycache__/
 *.pyc
+build/

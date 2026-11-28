@@ -1,7 +1,9 @@
 import trimesh, numpy as np, io, json, sys, os
 from PIL import Image, ImageFilter
 import pygltflib as G
-S=sys.argv[1]; TEX=f"{S}/tex"; GEO=f"{S}/geo"; OUT=f"{S}/out/SmartBottle.glb"
+ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # repo root (web/)
+TEX=f"{ROOT}/assets/tex"; GEO=f"{ROOT}/assets/geo"; UI=f"{ROOT}/ui"
+OUT=sys.argv[1] if len(sys.argv)>1 else f"{ROOT}/build/SmartBottle.glb"; os.makedirs(os.path.dirname(OUT),exist_ok=True)
 RES=1024
 EXPLODE=[0,-64,-48,-32,-16,0,0,0,206,221.98,237.98,237.98,253.8,269.4,300.18,300.18,300.18,300.18,317.58,333.58,358.98,358.98]
 PARTS={1:"Dock",2:"LSRBase",3:"Qi2Coil",4:"Spectrometer",5:"OuterShell",6:"BIAStrips",7:"SweatPad",8:"InnerVessel",
@@ -83,7 +85,7 @@ M={
  "amoled":   lambda: plain("DEFAULT AMOLED panel (off)","#050607",0,0.15),
  # architectural glass: no refraction/transmission so the OLED under it stays sharp in WebGL
  "glass":    lambda: mat("Sapphire architectural glass a0.12 r0.02 clearcoat1",bcf=hexl("#E6EAEE")[:3]+[0.12],mf=0.0,rf=0.02,alpha="BLEND",clearcoat=1.0),
- "amoled_ui":lambda: mat("AMOLED #000000 + telemetry UI (emissive)",bcf=[0,0,0,1],mf=0.0,rf=0.15,emis=[1,1,1],emis_tex=png(f"{TEX}/oled_hero_ui.png"),emis_str=1.6),
+ "amoled_ui":lambda: mat("AMOLED #000000 + telemetry UI (emissive)",bcf=[0,0,0,1],mf=0.0,rf=0.15,emis=[1,1,1],emis_tex=png(f"{UI}/oled_hero_ui.png"),emis_str=1.6),
 }
 TILE={"copper":30,"gold":20,"dock":60,"knurl":40,"neck":40,"frame":40,"p006":60,"p006_019":60,"p006_035":40,"orange":30,
  "p012_lsr":100,"p012_btn":100,"p012_lid":100,"p012":100,"p012_shell":100,"p012_pad":100,"dlc":30,"br_vessel":60,"br_strip":40,"br_neck":40,"amoled_ui":"decal"}

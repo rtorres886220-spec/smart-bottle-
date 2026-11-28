@@ -6,7 +6,7 @@ const fs = require('fs');
 const path = require('path');
 
 const WEB = path.resolve(__dirname, '..');
-const PREVIEW = path.join(WEB, 'preview');
+const PREVIEW = process.env.SB_PREVIEW_DIR ? path.resolve(process.env.SB_PREVIEW_DIR) : path.join(WEB, 'preview');   // SB_PREVIEW_DIR: test another copy
 const KIT = path.join(WEB, 'dist', 'SmartBottle_web_kit');
 const NM = path.join(__dirname, 'node_modules');
 const MV = path.join(NM, '@google/model-viewer/dist/model-viewer.min.js');

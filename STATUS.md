@@ -35,6 +35,7 @@
 - web/SmartBottle.glb sha256 f0eac6626b0b2556551ab2a21778d5bd33a3512b7a6d35259ea0f4f3fb3bdda0 (built by pipeline/build_glb.py).
 - ruff (F, B, PLW, ARG, S101) clean on pipeline/; eslint 0 errors on page scripts (previous audit).
 - Renders 01–04 re-rendered from GLB sha ad54b45f… (geometry identical to f0eac662…) with the per-part material code: bpy 5.3.0, 128 spp + OIDN, 100% (1600×2000, 2048×2048, 1300×2000, 1800×1500), 27 m 56 s total. Mean abs pixel diff vs previous: 01 0.01, 02 0.03, 03 0.59, 04 0.63 (/255; 03/04 previous were 70% and upscaled for the comparison).
+- Artifact v8 published (https://claude.ai/artifact/CKh9GAFGmbWFLT7tWb85JQ, version id 1795854212-ee91). The published index.html, as the host wraps it, passed all preview checks under the strict CSP (SB_PREVIEW_DIR=<copy> node run.js): standards mode, lang=en, load, materials, inset, explode, early click, 0 errors.
 - Kit: dist/SmartBottle_web_kit.zip, 19 files, 12,340,781 B, built by pipeline/make_kit.py (not tracked).
 
 ## UNPROVEN
@@ -63,4 +64,4 @@
 - Locks not loaded (no DECISIONS.md / DESIGN_SPEC.md). No specified dimension changed; SCAD edits removed unused variables only (geometry re-export identical).
 
 ## Next action
-- Fix GitHub access and push; then decide #20 position and viewer ring strength.
+- Fix GitHub access and push (`git push -u origin main`; remote already set); until then keep the downloaded smart-bottle.bundle. Then decide #20 position and viewer ring strength.

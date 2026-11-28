@@ -1,5 +1,5 @@
 // Headless checks for the preview page (served under the artifact's strict CSP) and the web kit.
-// Usage: cd tests && npm install && node run.js [--shots]
+// Usage: cd tests && npm install && node run.js [--shots]   (also runs validate.js on the model files)
 // CDN requests are answered from tests/node_modules, so no network is needed; fonts are skipped.
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -139,6 +139,7 @@ async function kitChecks(browser, name, viewport) {
 }
 
 (async () => {
+  if (!(await require('./validate')())) failed++;
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   try {
     for (const [n, vp] of [['680', { width: 680, height: 800 }], ['390', { width: 390, height: 844 }]]) await previewChecks(browser, n, vp);

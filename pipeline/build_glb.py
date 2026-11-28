@@ -1,11 +1,17 @@
-import trimesh, numpy as np, io, json, sys, os
+# GLB builder: assets/geo/*.stl + assets/tex + ui/oled_hero_ui.png -> SmartBottle.glb (21 parts, PBR, Explode clip).
+# Usage: python3 pipeline/build_glb.py [out.glb]   (default: SmartBottle.glb in the repo root)
+# Run pipeline/export_geo.py first whenever cad/SmartBottle.scad changes.
+import functools, io, json, os, sys
+import numpy as np, trimesh
 from PIL import Image, ImageFilter
 import pygltflib as G
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from config import RING_HEX, RING_EMISSION, OLED_EMISSION, GLASS_HEX, GLASS_ALPHA, GLASS_ROUGHNESS  # noqa: E402
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # repo root (web/)
 TEX=f"{ROOT}/assets/tex"; GEO=f"{ROOT}/assets/geo"; UI=f"{ROOT}/ui"
-OUT=sys.argv[1] if len(sys.argv)>1 else f"{ROOT}/build/SmartBottle.glb"; os.makedirs(os.path.dirname(OUT),exist_ok=True)
+OUT=os.path.abspath(sys.argv[1]) if len(sys.argv)>1 else f"{ROOT}/SmartBottle.glb"; os.makedirs(os.path.dirname(OUT),exist_ok=True)
 RES=1024
-EXPLODE=[0,-64,-48,-32,-16,0,0,0,206,221.98,237.98,237.98,253.8,269.4,300.18,300.18,300.18,300.18,317.58,333.58,358.98,358.98]
+EXPLODE=json.load(open(f"{GEO}/layout.json"))["explode_mm"]   # index = part number; echoed by the SCAD via export_geo.py
 PARTS={1:"Dock",2:"LSRBase",3:"Qi2Coil",4:"Spectrometer",5:"OuterShell",6:"BIAStrips",7:"SweatPad",8:"InnerVessel",
  9:"NeckRing",10:"SealCollar",11:"ORing",12:"SensorLens",13:"LidPCB",14:"LidBody",15:"FlipButton",16:"ButtonAccent",
  17:"LidLightRing",18:"DisplayModule",19:"DisplayGlass",20:"DisplayLightRing",21:"KnurlRing"}
@@ -43,11 +49,11 @@ def textured(key,n,base_tex=True,factor=None,rough_scale=1.0,metal=True,rough_fa
     return mat(key,bc=color(n,hp) if base_tex else None,bcf=factor or [1,1,1,1],n=normal(n),orm=orm(n,rough_scale,metal,hp,rc),
                rf=rough_factor,mf=metal_factor if metal else 0.0,ns=ns,**ext)
 def plain(key,hexc,metal,rough,**ext): return mat(key,bcf=hexl(hexc),mf=metal,rf=rough,**ext)
-# accent tint: mean sRGB of Plastic014A -> 60% toward #FF5500
 P12_SRGB=np.array([0.174,0.170,0.162])
 def tint_to(hexc,mean_srgb):  # factor that moves the texture's mean colour onto hexc (keeps grain)
     t=np.array([int(hexc[i:i+2],16)/255 for i in (1,3,5)]); return list(np.clip(s2l(t)/s2l(mean_srgb),0,1))+[1.0]
 M009_SRGB=np.array([0.573,0.583,0.596])
+# accent tint: mean sRGB of Plastic014A -> 60% toward #FF5500
 acc_mean=np.array([0.992,0.455,0.264]); acc_tgt=acc_mean+0.6*(np.array([1,1/3,0])-acc_mean)
 acc_f=list(np.clip(s2l(acc_tgt)/s2l(acc_mean),0,1))+[1.0]
 M={
@@ -55,7 +61,6 @@ M={
  "gold":     lambda: textured("Metal048A gold r0.15","Metal048A",rough_scale=0.15/GOLD_MEAN,ns=0.10,ao=True),
  "dock":     lambda: textured("Metal051B black anodized #16181C","Metal051B",base_tex=False,factor=hexl("#16181C"),hp=True,ns=0.15,rc=0.4),
  "knurl":    lambda: textured("Metal051B black anodized #17191D","Metal051B",base_tex=False,factor=hexl("#17191D"),hp=True,ns=0.2),
- "neck":     lambda: textured("Metal051B warm gunmetal #A5A098","Metal051B",factor=hexl("#A5A098")),
  "frame":    lambda: textured("Metal051B display frame","Metal051B"),
  "p006_019": lambda: textured("Plastic006 seal collar r0.19","Plastic006",rough_scale=0.19/P6_MEAN,metal=False),
  "p006":     lambda: textured("Plastic006 black","Plastic006",metal=False),
@@ -65,30 +70,21 @@ M={
  "p012_btn": lambda: textured("Plastic012A soft-touch latch #1C1E22 r0.62 spec0.35","Plastic012A",factor=tint_to("#1C1E22",P12_SRGB),rough_scale=0.62/P12_MEAN,metal=False,spec=0.7),
  "p012_lid": lambda: textured("Plastic012A Tritan satin charcoal #202226 r0.42","Plastic012A",factor=tint_to("#202226",P12_SRGB),rough_scale=0.42/P12_MEAN,metal=False),
  "p012":     lambda: textured("Plastic012A matte polymer","Plastic012A",metal=False),
- "p012_shell":lambda: textured("Plastic012A TEMP shell metallic0.80","Plastic012A",metal="const",metal_factor=0.80,hp=True,ns=0.2),
  # audit: JPEG chroma bleed lowers the constant metal channel to a mean of 0.987; 0.78/0.987 gives an effective mean of 0.78
  "dlc":      lambda: textured("Metal029 matte black DLC steel m0.78 r0.44","Metal029",rough_scale=0.44/0.300,metal="const",metal_factor=0.78/0.987,hp=True,ns=0.2,rc=0.6),
  "br_vessel":lambda: textured("Metal009 brushed steel vessel","Metal009",ns=0.25),
  "br_strip": lambda: textured("Metal009 brushed steel tint #9D9890","Metal009",factor=tint_to("#9D9890",M009_SRGB),ns=0.25),
  "br_neck":  lambda: textured("Metal009 brushed steel tint #A5A098","Metal009",factor=tint_to("#A5A098",M009_SRGB),ns=0.25),
  "orange":   lambda: textured("Plastic014A orange r0.28","Plastic014A",factor=acc_f,metal=False,rough_factor=0.28/0.343),
- # ---- parts with no material file supplied: factor-only placeholders ----
- "lsr":      lambda: plain("DEFAULT LSR silicone","#2A2C30",0,0.75),
- "steel_br": lambda: plain("DEFAULT 304 steel brushed","#B8BABC",1,0.32),
- "steel_po": lambda: plain("DEFAULT 316L steel polished","#C8CACC",1,0.14),
- "oring":    lambda: plain("DEFAULT silicone O-ring","#3A3D42",0,0.6),
+ # ---- parts with no material file supplied: factor-only ----
  "optic":    lambda: plain("DEFAULT optical PC clear","#FFFFFF",0,0.05,trans=1.0,ior=1.586),
- "tritan":   lambda: plain("DEFAULT Tritan matte black","#141518",0,0.55),
- "softtouch":lambda: plain("DEFAULT PC/ABS soft-touch","#1C1D20",0,0.7),
- "diffuser": lambda: plain("Frosted light blade cyan #00E5FF x3.5","#00E5FF",0,0.35,trans=1.0,ior=1.58,emis=hexl("#00E5FF")[:3],emis_str=3.5),
- "strip":    lambda: plain("DEFAULT BIA strip gunmetal #9D9890 (brushed file pending)","#9D9890",1,0.30),
- "amoled":   lambda: plain("DEFAULT AMOLED panel (off)","#050607",0,0.15),
+ "diffuser": lambda: plain(f"Frosted light blade cyan {RING_HEX} x{RING_EMISSION}",RING_HEX,0,0.35,trans=1.0,ior=1.58,emis=hexl(RING_HEX)[:3],emis_str=RING_EMISSION),
  # architectural glass: no refraction/transmission so the OLED under it stays sharp in WebGL
- "glass":    lambda: mat("Sapphire architectural glass a0.12 r0.02 clearcoat1",bcf=hexl("#E6EAEE")[:3]+[0.12],mf=0.0,rf=0.02,alpha="BLEND",clearcoat=1.0),
- "amoled_ui":lambda: mat("AMOLED #000000 + telemetry UI (emissive)",bcf=[0,0,0,1],mf=0.0,rf=0.15,emis=[1,1,1],emis_tex=png(f"{UI}/oled_hero_ui.png"),emis_str=1.6),
+ "glass":    lambda: mat(f"Sapphire architectural glass a{GLASS_ALPHA} r{GLASS_ROUGHNESS} clearcoat1",bcf=[*hexl(GLASS_HEX)[:3],GLASS_ALPHA],mf=0.0,rf=GLASS_ROUGHNESS,alpha="BLEND",clearcoat=1.0),
+ "amoled_ui":lambda: mat("AMOLED #000000 + telemetry UI (emissive)",bcf=[0,0,0,1],mf=0.0,rf=0.15,emis=[1,1,1],emis_tex=png(f"{UI}/oled_hero_ui.png"),emis_str=OLED_EMISSION),
 }
-TILE={"copper":30,"gold":20,"dock":60,"knurl":40,"neck":40,"frame":40,"p006":60,"p006_019":60,"p006_035":40,"orange":30,
- "p012_lsr":100,"p012_btn":100,"p012_lid":100,"p012":100,"p012_shell":100,"p012_pad":100,"dlc":30,"br_vessel":60,"br_strip":40,"br_neck":40,"amoled_ui":"decal"}
+TILE={"copper":30,"gold":20,"dock":60,"knurl":40,"frame":40,"p006":60,"p006_019":60,"p006_035":40,"orange":30,
+ "p012_lsr":100,"p012_btn":100,"p012_lid":100,"p012":100,"p012_pad":100,"dlc":30,"br_vessel":60,"br_strip":40,"br_neck":40,"amoled_ui":"decal"}
 BOX_PARTS={1,4,5,13,14,21}; BOX_TILE=30   # fix 1: box projection + finer tiling on these parts   # 012A: user rule 1 m / 6-12 -> ~100 mm
 REGIONS={  # file -> (part, region label, material key)
  "P1":(1,"anodized","dock"),"P2":(2,"silicone","p012_lsr"),"P3_1":(3,"copper_winding","copper"),"P3_2":(3,"ferrite_shield","p006"),
@@ -98,11 +94,13 @@ REGIONS={  # file -> (part, region label, material key)
  "P13_1":(13,"board","p006_035"),"P13_2":(13,"enig_gold","gold"),"P14":(14,"body","p012_lid"),"P15":(15,"button","p012_btn"),
  "P16":(16,"accent","orange"),"P17":(17,"light_ring","diffuser"),"P18_1":(18,"amoled_panel","amoled_ui"),"P18_2":(18,"frame","frame"),
  "P19":(19,"glass","glass"),"P20":(20,"light_ring","diffuser"),"P21":(21,"bezel","knurl")}
+_layout={f"P{k}"+(f"_{sub}" if sub else "") for k,sub in json.load(open(f"{GEO}/layout.json"))["regions"]}
+if set(REGIONS)!=_layout: sys.exit(f"build_glb: REGIONS and the SCAD layout disagree: {sorted(set(REGIONS)^_layout)}")
 # ---------------- geometry ----------------
-def corner_normals(m,angle=np.radians(30)):
+def corner_normals(m,angle_deg=30):
     fn=m.face_normals; fa=m.area_faces; vf=m.vertex_faces  # (V,maxdeg) padded -1
     F=m.faces; out=np.zeros((len(F),3,3))
-    cosA=np.cos(angle)
+    cosA=np.cos(np.radians(angle_deg))
     for c in range(3):
         nb=vf[F[:,c]]                      # (Fn,deg)
         valid=nb>=0; nbi=np.where(valid,nb,0)
@@ -132,11 +130,11 @@ def corner_uvs(m,T):
     uv[side,:,1]=Ps[:,:,2]/T
     return uv
 R=np.array([[1,0,0],[0,0,1],[0,-1,0]],float)   # Z-up mm -> Y-up (glTF), front -Y -> +Z
-FIB=None
+@functools.lru_cache(maxsize=None)
+def fibonacci_hemisphere(nr):
+    i=np.arange(nr)+0.5; z=i/nr; r=np.sqrt(1-z*z); a=i*np.pi*(3-np.sqrt(5)); return np.stack([r*np.cos(a),r*np.sin(a),z],1)
 def hemi_ao(P,N,occ,dist=0.003,nr=32,floor=0.35):
-    global FIB
-    if FIB is None:
-        i=np.arange(nr)+0.5; z=i/nr; r=np.sqrt(1-z*z); a=i*np.pi*(3-np.sqrt(5)); FIB=np.stack([r*np.cos(a),r*np.sin(a),z],1)
+    FIB=fibonacci_hemisphere(nr)
     up=np.where(np.abs(N[:,1:2])<0.9,[[0,1,0]],[[1,0,0]]); t=np.cross(N,up); t/=np.linalg.norm(t,axis=1,keepdims=True); b=np.cross(N,t)
     D=(FIB[None,:,0:1]*t[:,None]+FIB[None,:,1:2]*b[:,None]+FIB[None,:,2:3]*N[:,None]).reshape(-1,3)
     O=np.repeat(P+N*2e-5,nr,0)
@@ -149,7 +147,7 @@ def decal_uvs(m):
     return np.stack([(P[:,:,0]-cx)/D+0.5,0.5-(P[:,:,1]-cy)/D],-1)
 def build_prim(path,T,box=False,angle=30):
     m=trimesh.load(path,process=False); m.merge_vertices(); f=m.faces; m.update_faces((f[:,0]!=f[:,1])&(f[:,1]!=f[:,2])&(f[:,0]!=f[:,2])); m.remove_unreferenced_vertices()  # audit: drop only collapsed faces; area filter opened holes in P13_2
-    N=corner_normals(m,np.radians(angle))
+    N=corner_normals(m,angle)
     if T=="decal": UV=decal_uvs(m)
     else: UV=(box_uvs(m,T) if box else corner_uvs(m,T)) if T else np.zeros((len(m.faces),3,2))
     P=m.vertices[m.faces].reshape(-1,3)@R.T*0.001; N=N.reshape(-1,3)@R.T; UV=UV.reshape(-1,2)
@@ -191,8 +189,10 @@ for f,(k,label,mk) in REGIONS.items():
     attrs=G.Attributes(POSITION=add_acc(P,G.FLOAT,G.VEC3,G.ARRAY_BUFFER,True),NORMAL=add_acc(N,G.FLOAT,G.VEC3,G.ARRAY_BUFFER))
     if mats[mi][1].get("ao"):
         C=hemi_ao(P.astype(float),N.astype(float),part_occluder(k)); attrs.COLOR_0=add_acc(C,G.FLOAT,G.VEC3,G.ARRAY_BUFFER)
-        print("AO",f,"verts",len(C),"min %.2f mean %.2f"%(C[:,0].min(),C[:,0].mean()))
-    if T: attrs.TEXCOORD_0=add_acc(UV,G.FLOAT,G.VEC2,G.ARRAY_BUFFER); (setattr(attrs,'TANGENT',add_acc(TAN,G.FLOAT,G.VEC4,G.ARRAY_BUFFER)) if mats[mi][1].get('n') is not None else None)  # audit: tangents only with a normal map
+        print("AO",f,"verts",len(C),f"min {C[:,0].min():.2f} mean {C[:,0].mean():.2f}")
+    if T:
+        attrs.TEXCOORD_0=add_acc(UV,G.FLOAT,G.VEC2,G.ARRAY_BUFFER)
+        if mats[mi][1].get('n') is not None: attrs.TANGENT=add_acc(TAN,G.FLOAT,G.VEC4,G.ARRAY_BUFFER)   # tangents only with a normal map
     part_prims[k].append(G.Primitive(attributes=attrs,indices=add_acc(I,G.UNSIGNED_INT,G.SCALAR,G.ELEMENT_ARRAY_BUFFER),material=mi))
     report.append((f,k,label,mats[mi][0],len(I)//3,len(P),T))
 child=[]

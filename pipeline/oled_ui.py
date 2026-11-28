@@ -1,15 +1,22 @@
-# Pass 9 OLED UI generator: 2048x2048 circular AMOLED screens on pure #000000.
+# OLED UI generator: 2048x2048 circular AMOLED screens on pure #000000.
 # Values on the screens are FAKE demo telemetry.
-from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageChops
-import math, sys, os
+# Usage: python3 pipeline/oled_ui.py [outdir]   (default: current directory; the repo keeps them in ui/)
+# Fonts: Inter, from SB_FONT_DIR (default /usr/share/fonts/opentype/inter).
+import math
+import os
+import sys
+
+from PIL import Image, ImageChops, ImageDraw, ImageFont
+
 N = 2048; C = N / 2
-F_BOLD = "/usr/share/fonts/opentype/inter/Inter-Bold.otf"
-F_XB = "/usr/share/fonts/opentype/inter/Inter-ExtraBold.otf"
-F_SB = "/usr/share/fonts/opentype/inter/Inter-SemiBold.otf"
-CYAN_ARC = (0x00, 0xE5, 0xFF); CYAN = (0x00, 0xD8, 0xFF); WHITE = (0xF5, 0xF7, 0xFA); GREY = (0x8E, 0x96, 0xA0); FOOT = (0xB8, 0xC0, 0xCA)
+FONT_DIR = os.environ.get("SB_FONT_DIR", "/usr/share/fonts/opentype/inter")
+F_BOLD = f"{FONT_DIR}/Inter-Bold.otf"
+F_XB = f"{FONT_DIR}/Inter-ExtraBold.otf"
+F_SB = f"{FONT_DIR}/Inter-SemiBold.otf"
+CYAN_ARC = (0x00, 0xE5, 0xFF); CYAN = (0x00, 0xD8, 0xFF); WHITE = (0xF5, 0xF7, 0xFA); FOOT = (0xB8, 0xC0, 0xCA)
 ARC_R, ARC_W = 900, 46
-ARC_START, ARC_SWEEP = -90, 225          # 12 o'clock, clockwise to 7:30 (see note in STATUS)
-font = lambda p, s: ImageFont.truetype(p, s)
+ARC_START, ARC_SWEEP = -90, 225          # 12 o'clock, clockwise to 7:30 (STATUS.md, Deviations: brief also said 78%)
+font = ImageFont.truetype
 
 def tracked(draw, cx, y, text, f, fill, track):
     w = sum(draw.textlength(ch, font=f) for ch in text) + track * (len(text) - 1)
@@ -49,11 +56,11 @@ def screen(path, header, hero, line3, line4, footer):
     for y, w in rows:                                        # fit check, top and baseline of row
         for yy in (y - 150, y):
             half = math.sqrt(max(R_SAFE ** 2 - (yy - C) ** 2, 0))
-            assert w / 2 <= half, (path, y, w, 2 * half)
+            if w / 2 > half:
+                raise ValueError(f"{path}: row at y={y} is {w:.0f} px wide, only {2 * half:.0f} px fit inside the arc")
     img = ImageChops.add(img, txt)                           # no baked glow: crisp text on pure #000000
     mask = Image.new("L", (N, N), 0); ImageDraw.Draw(mask).ellipse([0, 0, N - 1, N - 1], fill=255)
     out = Image.new("RGB", (N, N), 0); out.paste(img, (0, 0), mask); out.save(path)
-    return img
 
 H = font(F_XB, 216); Hs = font(F_XB, 150); L = font(F_BOLD, 134)
 out = sys.argv[1] if len(sys.argv) > 1 else "."

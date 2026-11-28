@@ -46,7 +46,6 @@ EXPLODE_VESSEL_CLEARANCE = 8;      // Clear the entire chassis before raising ve
 // ---------------------------------------------------------------------------
 DOCK_Z_BOTTOM = -11;
 DOCK_Z_TOP = 0;
-DOCK_HEIGHT = DOCK_Z_TOP - DOCK_Z_BOTTOM;
 DOCK_OD = 90;
 DOCK_R = DOCK_OD / 2;
 DOCK_TOP_BEVEL = 1.5;
@@ -62,7 +61,6 @@ DOCK_LED_DEPTH = 0.7;
 // ---------------------------------------------------------------------------
 LSR_Z_BOTTOM = 0;
 LSR_Z_TOP = 14;
-LSR_HEIGHT = LSR_Z_TOP - LSR_Z_BOTTOM;
 LSR_OD = 72.4;
 LSR_R = LSR_OD / 2;
 LSR_BOTTOM_CHAMFER = 2.5;
@@ -98,7 +96,6 @@ SPEC_STEP_LOWER_H = 1;
 SPEC_STEP_UPPER_H = 1;
 SPEC_LENS_D = 16;
 SPEC_LENS_HEIGHT = 2;
-SPEC_LENS_Z_TOP = SPEC_Z_TOP + SPEC_LENS_HEIGHT;
 SPEC_PIN_COUNT = 6;
 SPEC_PIN_OD = 1.5;
 SPEC_PIN_HEIGHT = 4;
@@ -117,12 +114,10 @@ SHELL_Z_TOP = 222;
 SHELL_LOWER_OD = 73;
 SHELL_LOWER_R = SHELL_LOWER_OD / 2;
 SHELL_BODY_CAVITY_ID = 68;
-SHELL_BODY_CAVITY_R = SHELL_BODY_CAVITY_ID / 2;
 SHELL_NECK_OD = 61;
 SHELL_NECK_R = SHELL_NECK_OD / 2;
 SHELL_NECK_ID = 58;
-SHELL_NECK_CAVITY_R = SHELL_NECK_ID / 2;
-SHELL_NOMINAL_BODY_WALL = 2.5;
+// Nominal shell body wall 2.5 mm (handoff value; the wall is set by SHELL_BODY_CAVITY_ID).
 SHELL_OCTAGON_OD = 79;             // Maximum finished circumdiameter
 SHELL_OCTAGON_CORNER_R = 2.5;      // Rounded vertical corner radius
 SHELL_OCTAGON_ROT = 270;           // One octagon vertex points toward the -Y front
@@ -149,7 +144,6 @@ function shell_facet_radius_at_z(z) =
 // ---------------------------------------------------------------------------
 BIA_Z_BOTTOM = 96;
 BIA_Z_TOP = 202;
-BIA_LENGTH = BIA_Z_TOP - BIA_Z_BOTTOM;
 BIA_WIDTH = 3.5;
 BIA_THICKNESS = 0.7;
 BIA_EMBED = 0;                     // audit: flush contact, no interference (was 0.02 overlap)
@@ -191,7 +185,6 @@ VESSEL_BODY_OD = 65;
 VESSEL_BODY_ID = 62;
 VESSEL_NECK_OD = 55;
 VESSEL_NECK_ID = 52;
-VESSEL_WALL = (VESSEL_BODY_OD - VESSEL_BODY_ID) / 2;
 VESSEL_BOTTOM_WALL = 1.5;
 
 // ---------------------------------------------------------------------------
@@ -286,15 +279,13 @@ DISPLAY_Z1 = 254.2;
 GLASS_D = 44.6;
 GLASS_Z1 = 255.4;
 GLASS_CHAMFER = 0.4;
-DISPLAY_LED_ID = 45;
-DISPLAY_LED_Z1 = 255.0;
+// Display LED ring from the handoff: ID 45 mm, top z 255.0 (not modelled; #20 is the light ring).
 
 KNURL_Z0 = LID_Z1;                 // 246
 KNURL_TEETH_Z1 = 252.6;            // pass 9: helical knurl band 246-252.6
 KNURL_TWIST = (KNURL_TEETH_Z1 - LID_Z1) / LID_R * 180 / PI; // 45-degree flute lead
 BLADE_Z0 = KNURL_TEETH_Z1;         // upper light blade #20, 0.8 mm
 BLADE_Z1 = BLADE_Z0 + 0.8;
-BLADE_R0 = LID_R - 0.65;
 BLADE_CORE_R = LID_R - 0.7;
 RECESS_GLASS = 1.5;                // sapphire sits 1.5 below the bezel top
 KNURL_Z1 = GLASS_Z1 + RECESS_GLASS; // 256.9 (was 255; +1.9 mm overall)
@@ -326,15 +317,6 @@ EXPLODE_FULL_Z = [0,
     EXF_DISP, EXF_GLASS, EXF_KNURL, EXF_KNURL];
 PART_COUNT = 21;
 
-// Legacy names from the handoff file (kept for compatibility).
-EXPLODE_DOCK_Z        = EXPLODE_FULL_Z[1] * EXPLODE_ENABLE;
-EXPLODE_LSR_BASE_Z    = EXPLODE_FULL_Z[2] * EXPLODE_ENABLE;
-EXPLODE_QI2_Z         = EXPLODE_FULL_Z[3] * EXPLODE_ENABLE;
-EXPLODE_SPECTRO_Z     = EXPLODE_FULL_Z[4] * EXPLODE_ENABLE;
-EXPLODE_OUTER_SHELL_Z = 0;
-EXPLODE_BIA_STRIPS_Z  = 0;
-EXPLODE_SWEAT_PAD_Z   = 0;
-EXPLODE_VESSEL_Z      = EXF_VESSEL * EXPLODE_ENABLE;
 
 // Capacity (hand calculation from parameters): ~584.95 mL / 19.78 US fl oz gross.
 
@@ -931,6 +913,10 @@ MATERIAL_GRID_PITCH = 150;
 MATERIAL_GRID_COLS = 6;
 module material_export_layout() {
     echo(EXPLODE_FULL_Z = EXPLODE_FULL_Z);
+    // read by pipeline/export_geo.py, which splits this layout into per-region STLs
+    echo(MATERIAL_REGIONS = MATERIAL_REGIONS);
+    echo(MATERIAL_GRID_PITCH = MATERIAL_GRID_PITCH);
+    echo(MATERIAL_GRID_COLS = MATERIAL_GRID_COLS);
     for (i = [0 : len(MATERIAL_REGIONS) - 1])
         translate([(i % MATERIAL_GRID_COLS) * MATERIAL_GRID_PITCH, floor(i / MATERIAL_GRID_COLS) * MATERIAL_GRID_PITCH, 0])
             part_by_index(MATERIAL_REGIONS[i][0], $sub = MATERIAL_REGIONS[i][1]);

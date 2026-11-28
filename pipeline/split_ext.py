@@ -1,3 +1,5 @@
+# Called by glb2ext.py: data-URI glTF -> buffer file + one file per texture. The buffer is named .buf.wasm because
+# the artifact server refused .bin; the bytes are plain glTF buffer data, not WebAssembly.
 import json,base64,os,sys
 src,out=sys.argv[1],sys.argv[2]
 g=json.load(open(src)); raw=base64.b64decode(g['buffers'][0]['uri'].split(',',1)[1])
@@ -8,7 +10,7 @@ for i,im in enumerate(g['images']):
     ext='jpg' if im['mimeType']=='image/jpeg' else 'png'
     fn=f'tex/t{i:02d}.{ext}'; open(out+'/'+fn,'wb').write(raw[o:o+bv['byteLength']])
     del im['bufferView']; im['uri']=fn
-# repack geometry bufferViews only, keep index mapping (image views become empty-length placeholders removed)
+# repack the non-image bufferViews and renumber the accessors that point at them
 keep=[i for i in range(len(bvs)) if i not in imgbv]; remap={o:n for n,o in enumerate(keep)}
 blob=bytearray(); nb=[]
 for i in keep:
@@ -18,7 +20,7 @@ for i in keep:
 g['bufferViews']=nb
 for a in g['accessors']:
     if 'bufferView' in a: a['bufferView']=remap[a['bufferView']]
-    assert 'sparse' not in a
+    if 'sparse' in a: sys.exit('split_ext: sparse accessors are not supported')
 g['buffers']=[{'byteLength':len(blob),'uri':'SmartBottle.buf.wasm'}]
 open(out+'/SmartBottle.buf.wasm','wb').write(blob)
 json.dump(g,open(out+'/SmartBottle.gltf.json','w'),separators=(',',':'))

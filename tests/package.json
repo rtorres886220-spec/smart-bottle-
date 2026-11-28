@@ -2,9 +2,12 @@
   "name": "smartbottle-tests",
   "private": true,
   "description": "Headless browser checks for preview/ and the web kit. Needs Playwright with Chromium (npm i -g playwright && npx playwright install chromium).",
-  "scripts": { "test": "node run.js" },
+  "scripts": {
+    "test": "node run.js"
+  },
   "dependencies": {
     "@google/model-viewer": "3.5.0",
-    "three": "0.160.0"
+    "three": "0.160.0",
+    "gltf-validator": "2.0.0-dev.3.10"
   }
 }

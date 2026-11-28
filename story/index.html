@@ -29,7 +29,7 @@
   --display: "Space Grotesk", "Inter", system-ui, sans-serif;
   --body: "Inter", system-ui, -apple-system, sans-serif;
   --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
-  --gutter: max(16px, env(safe-area-inset-left, 0px));
+  --gutter: max(16px, env(safe-area-inset-left, 0px)); --gutter-r: max(16px, env(safe-area-inset-right, 0px));
   color-scheme: dark;
 }
 html.lenis, html.lenis body { height: auto; }
@@ -71,7 +71,7 @@ body { font-family: var(--body); font-size: 15px; line-height: 1.55; overflow-x:
 
 /* scrolling content */
 main { position: relative; z-index: 2; pointer-events: none; }
-section { position: relative; display: flex; flex-direction: column; padding: 0 var(--gutter); }
+section { position: relative; display: flex; flex-direction: column; padding-left: var(--gutter); padding-right: var(--gutter-r); }
 #s0 { height: 170vh; height: 170lvh; } #s1 { height: 340vh; height: 340lvh; } #s2 { height: 220vh; height: 220lvh; }
 #s3 { height: 200vh; height: 200lvh; } #s4 { height: 170vh; height: 170lvh; }
 .copy { position: sticky; top: 16vh; max-width: 400px; pointer-events: auto; display: grid; gap: 10px; }
@@ -91,7 +91,7 @@ dl { margin: 6px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 1
 dt { font: 12px var(--mono); color: var(--muted); padding-top: 2px; }
 dd { margin: 0; }
 .note { font-size: 12.5px; }
-footer { position: relative; z-index: 2; padding: 0 var(--gutter) 28px; font: 12px var(--mono); color: var(--muted); }
+footer { position: relative; z-index: 2; padding: 0 var(--gutter-r) 28px var(--gutter); font: 12px var(--mono); color: var(--muted); }
 
 /* Phones: copy becomes a solid panel. No backdrop-filter: blurring a WebGL canvas that redraws every frame is the costliest thing a phone GPU can do here. */
 @media (max-width: 860px), (max-aspect-ratio: 4/5) {

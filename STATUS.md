@@ -72,7 +72,7 @@ Fixes in `story/index.html`:
 
 ## UNPROVEN
 - Story page on a real GPU and phone: actual frame rate, whether the GPU-side fixes (render on demand, no backdrop blur, pixel cap, adaptive ratio, buffer not resized on toolbar change, shader warm-up) remove visible jank, feel of the follow/inertia values, touch drag vs. scroll. Headless SwiftShader cannot measure GPU smoothness (~3 fps with draws on).
-- Story page as a claude.ai artifact (not published; needs the split model, tex/ and img/ from preview/ in the files map).
+- Story page published as a private artifact, https://claude.ai/artifact/RBn4jB2i34KistQ4U2jCKy (v1, version id 1795874925-ee44; page + split model, 33 textures, cap image). Not yet opened on a real browser/phone.
 - Story keyframe values are tuned against headless screenshots only.
 - Live artifact and kit on a real browser/GPU with the real CDN (tested in headless Chromium/SwiftShader with local library copies).
 - Anisotropy 16× uses a model-viewer private symbol; silently skipped if a future model-viewer changes it.

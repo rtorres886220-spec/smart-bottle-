@@ -1,0 +1,17 @@
+<!doctype html><html><body style="margin:0;background:#e9eaec">
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}); r.setSize(900,1100); r.toneMapping=THREE.ACESFilmicToneMapping;
+document.body.appendChild(r.domElement);
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0xe9eaec);
+scene.environment=new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(),0.04).texture;
+const cam=new THREE.PerspectiveCamera(30,900/1100,0.001,10);
+const g=await new GLTFLoader().loadAsync('SmartBottle.glb'); scene.add(g.scene);
+const mixer=new THREE.AnimationMixer(g.scene); const act=mixer.clipAction(g.animations[0]); act.play(); act.paused=true;
+window.shot=(t,pos,tgt)=>{act.time=t; mixer.update(0); cam.position.set(...pos); cam.lookAt(...tgt); r.render(scene,cam); return true;};
+window.info={nodes:g.scene.children[0].children.map(n=>n.name), anim:g.animations.map(a=>a.name+':'+a.duration)};
+window.ready=true;
+</script></body></html>

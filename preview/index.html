@@ -1,0 +1,196 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SmartBottle Pass 9</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400&display=swap">
+<script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@3.5.0/dist/model-viewer.min.js"></script>
+<style>
+/* Layout: one dark studio column — live 3D stage, then the four Cycles shots, then OLED screens and the change log. */
+:root {
+  --bg: #08090B; --panel: #111317; --line: #23262c; --fg: #E8EBEF; --muted: #8E96A0;
+  --cyan: #00E5FF; --orange: #FF5500;
+  --display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --body: "Inter", system-ui, -apple-system, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  color-scheme: dark;
+}
+html, body { background: var(--bg); color: var(--fg); }
+body { font-family: var(--body); font-size: 15px; line-height: 1.55; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-block: 28px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 44px; }
+header { display: grid; gap: 6px; }
+.eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--cyan); }
+h1 { font-family: var(--display); font-weight: 700; font-size: clamp(28px, 5vw, 44px); margin: 0; letter-spacing: -.01em; text-wrap: balance; }
+h2 { font-family: var(--display); font-weight: 500; font-size: 20px; margin: 0 0 14px; }
+p { margin: 0; max-width: 68ch; color: var(--muted); }
+.stage { position: relative; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: radial-gradient(ellipse at 50% 85%, #15181d 0%, var(--bg) 70%); }
+model-viewer { width: 100%; height: min(78vh, 760px); min-height: 420px; background: transparent; --poster-color: transparent; }
+.controls { position: absolute; left: 12px; bottom: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
+button { font: 500 13px var(--body); color: var(--fg); background: rgba(17,19,23,.85); border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; cursor: pointer; }
+button[aria-pressed="true"] { border-color: var(--cyan); color: var(--cyan); }
+button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.inset { position: absolute; left: 12px; top: 12px; display: grid; justify-items: center; gap: 6px; padding: 8px; background: rgba(17,19,23,.85); border: 1px solid var(--line); border-radius: 14px; cursor: zoom-in; }
+.inset img { width: clamp(132px, 26vw, 200px); aspect-ratio: 1; border-radius: 50%; display: block; }
+.inset span { font: 11px var(--mono); color: var(--muted); letter-spacing: .04em; }
+.inset[hidden] { display: none; }
+.inset:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.hint { position: absolute; right: 12px; top: 12px; font: 12px var(--mono); color: var(--muted); }
+.shots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+figure { margin: 0; display: grid; gap: 8px; }
+figure img { width: 100%; height: auto; display: block; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); cursor: zoom-in; }
+figcaption { font: 12.5px var(--mono); color: var(--muted); }
+figcaption b { color: var(--fg); font-weight: 400; }
+.screens { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.screens img { border-radius: 50%; }
+.log { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.card { border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 16px 18px; min-width: 0; }
+.card h3 { font: 600 13px var(--body); letter-spacing: .06em; text-transform: uppercase; margin: 0 0 8px; }
+.card ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; color: var(--muted); }
+.card li b { color: var(--fg); font-weight: 500; }
+.k { color: var(--cyan); } .w { color: var(--orange); }
+.mono { font-family: var(--mono); font-size: 12.5px; }
+dialog { border: 0; padding: 0; background: transparent; max-width: 96vw; max-height: 96vh; }
+dialog::backdrop { background: rgba(0,0,0,.88); }
+dialog img { max-width: 96vw; max-height: 92vh; display: block; border-radius: 6px; }
+@media (max-width: 520px) { .inset { padding: 5px; border-radius: 50%; } .inset img { width: 84px; } .inset span { display: none; } }
+@media (max-width: 720px) { .shots, .log { grid-template-columns: 1fr; } .screens { grid-template-columns: 1fr 1fr; } .hint { display: none; } }
+@media (prefers-reduced-motion: reduce) { model-viewer { --progress-bar-height: 0; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">24 oz smart bottle · pass 9 review</div>
+    <h1>SmartBottle Pass 9</h1>
+    <p>Live web model on top, Blender Cycles showcase renders below, then the three OLED screen textures and what changed this pass. All screen telemetry values are demo values.</p>
+  </header>
+
+  <section>
+    <h2>Live 3D model</h2>
+    <div class="stage">
+      <model-viewer id="mv" src="SmartBottle.gltf.json" environment-image="neutral" exposure="1.0" shadow-intensity="1" shadow-softness="0.9"
+        camera-controls touch-action="pan-y" camera-orbit="-18deg 62deg auto" field-of-view="24deg" tone-mapping="aces"
+        interaction-prompt="none" max-camera-orbit="auto auto 3m" min-camera-orbit="auto auto 0.12m" alt="Interactive 3D model of the smart bottle"></model-viewer>
+      <button class="inset" id="inset" aria-label="Open the cap screen full size"><img src="img/oled_hero_ui.jpg" alt=""><span>Cap screen · tap to enlarge</span></button>
+      <div class="hint">drag to orbit · scroll to zoom</div>
+      <div class="controls">
+        <button id="b-asm" aria-pressed="true">Assembled</button>
+        <button id="b-exp" aria-pressed="false">Exploded</button>
+        <button id="b-cap">Cap close-up</button>
+        <button id="b-reset">Reset view</button>
+      </div>
+    </div>
+    <p class="mono" style="margin-top:10px">SmartBottle.glb · 7.5 MB · glTF validator: 0 errors, 0 warnings, 0 infos. Web viewer lighting differs from the Cycles studio rig.</p>
+  </section>
+
+  <section>
+    <h2>Cycles showcase renders</h2>
+    <div class="shots">
+      <figure><img src="img/01_Hero_Full_Body.jpg" alt="Hero full body render on the charging dock" loading="eager"><figcaption><b>01 Hero Full Body</b> · 30° elevated, docked on #1</figcaption></figure>
+      <figure><img src="img/02_Cap_OLED_Macro.jpg" alt="45 degree macro of the OLED cap" loading="eager"><figcaption><b>02 Cap OLED Macro</b> · 45° top-down, concept framing</figcaption></figure>
+      <figure><img src="img/03_Exploded_Assembly.jpg" alt="Exploded vertical stack of all parts"><figcaption><b>03 Exploded Assembly</b> · full vertical stack</figcaption></figure>
+      <figure><img src="img/04_Base_Internals_Macro.jpg" alt="Macro of spectrometer, Qi2 coil, LSR base and dock"><figcaption><b>04 Base Internals Macro</b> · #4 · #3 · #2 · #1</figcaption></figure>
+    </div>
+    <p class="mono" style="margin-top:10px">Blender 5.3 Cycles (CPU) · 128 samples adaptive + OpenImageDenoise · 70% resolution · click any image to enlarge.</p>
+  </section>
+
+  <section>
+    <h2>OLED screen textures</h2>
+    <div class="screens">
+      <figure><img src="img/oled_hero_ui.jpg" alt="Live telemetry screen"><figcaption><b>oled_hero_ui</b> · on the model</figcaption></figure>
+      <figure><img src="img/oled_recovery_mps.jpg" alt="Recovery MPS screen"><figcaption><b>oled_recovery_mps</b></figcaption></figure>
+      <figure><img src="img/oled_cns_readiness.jpg" alt="CNS readiness screen"><figcaption><b>oled_cns_readiness</b></figcaption></figure>
+    </div>
+    <p class="mono" style="margin-top:10px">Source files are 2048 × 2048 PNG on #000000; shown here downsized.</p>
+  </section>
+
+  <section>
+    <h2>What changed in pass 9</h2>
+    <div class="log">
+      <div class="card"><h3>Geometry</h3><ul>
+        <li><b>#21 knurl</b>: 45° helical flutes, smooth chamfered bezel, sapphire recessed 1.5 mm</li>
+        <li><b>#17 / #20</b>: two 0.8 mm cyan light blades, <span class="k">#00E5FF</span> at 4.5</li>
+        <li><b>#15 latch</b>: seated in a front pocket, curved recessed <span class="w">#FF5500</span> bar</li>
+        <li><b>#14 lid</b>: two 5 × 4 grilles flanking the latch</li>
+        <li><b>#7 pad</b>: chamfered pocket in #5, 5 gold pins on the upper groove</li>
+      </ul></div>
+      <div class="card"><h3>Materials and lighting</h3><ul>
+        <li><b>#5</b>: Metal029 DLC black steel, metallic 0.78, roughness 0.44</li>
+        <li><b>#6 / #8 / #9</b>: Metal009 brushed steel, #6 tinted #9D9890</li>
+        <li><b>Box projection</b> (blend 0.25, ×10) on #1, #4, #5, #13, #14, #21</li>
+        <li><b>Bevel shader</b> 0.25 mm, 4 samples; sapphire IOR 1.77, roughness 0.005</li>
+        <li><b>Studio</b>: HDRI 0.35, two vertical strips, overhead softbox, shadow-catcher floor</li>
+      </ul></div>
+      <div class="card"><h3>Dimension changes</h3><ul>
+        <li>Overall height <b>+1.9 mm</b> (cap top 255 → 256.9) for the glass recess</li>
+        <li>Latch top lowered <b>1.2 mm</b> so the lower blade clears it</li>
+        <li>Pad now <b>0.8 mm</b> proud (was 1.8) inside its 1.0 mm pocket</li>
+        <li>Ring arc runs 12 → 7:30 (225°); your note also said 78%, which disagrees</li>
+      </ul></div>
+      <div class="card"><h3>Audit fixes</h3><ul>
+        <li><b>Interference removed</b>: #6, #7, #15, #16 had 0.02–0.05 mm built-in overlaps; they now sit on contact</li>
+        <li><b>PCB mesh</b>: closed 8 holes left by the old degenerate-face filter; every web mesh is now watertight</li>
+        <li><b>#5 metallic</b>: effective 0.78 (was 0.77 from texture compression)</li>
+        <li><b>Viewer</b>: Exploded button now explodes and frames the whole stack</li>
+        <li><b>OLED legibility</b>: larger type on all three screens with a tighter glow; screen dimmed in the viewer so white text no longer clips</li>
+        <li><b>Sapphire glass</b>: refractive glass replaced with thin non-refractive glass (12% opacity, clear coat), so the screen under it stays sharp; no baked glow on the UI; screen emission 1.6, ring emission 3.5; Cap close-up at 45° so both cyan rings show; renders now full size (1600×2000, 2048×2048) with no depth of field</li>
+        <li><b>Blank model fix</b>: model data now ships as separate files the page's security policy allows</li>
+      </ul></div>
+      <div class="card"><h3>Still open</h3><ul>
+        <li>Lid band in shot 02 reads lighter grey than the concept</li>
+        <li>Bevel is a render shader only; the web model and CAD edges are unchanged</li>
+        <li>Textures are ambientCG, not Poliigon or Meshy</li>
+        <li>Web model not yet checked on a real GPU</li>
+      </ul></div>
+    </div>
+  </section>
+</div>
+
+<dialog id="zoom"><img id="zoom-img" alt=""></dialog>
+
+<script>
+const mv = document.getElementById('mv');
+const bA = document.getElementById('b-asm'), bE = document.getElementById('b-exp');
+const HOME = { orbit: '-18deg 62deg auto', target: 'auto auto auto' };
+let explodeT = 0, anim = null;
+function setExplode(to) {
+  bA.setAttribute('aria-pressed', String(to === 0)); bE.setAttribute('aria-pressed', String(to === 1));
+  if (!mv.availableAnimations || !mv.availableAnimations.length) return;
+  mv.animationName = mv.availableAnimations[0]; mv.pause();
+  const dur = mv.duration || 2, from = explodeT, t0 = performance.now();
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  cancelAnimationFrame(anim);
+  const step = (now) => {
+    const k = reduce ? 1 : Math.min(1, (now - t0) / 900), e = k < .5 ? 2*k*k : 1 - Math.pow(-2*k + 2, 2) / 2;
+    explodeT = from + (to - from) * e;
+    // currentTime == duration wraps to 0 on a looping clip, so stop a hair short of the end
+    mv.currentTime = Math.min(explodeT * dur, dur - 0.001);
+    if (k < 1) anim = requestAnimationFrame(step);
+  };
+  anim = requestAnimationFrame(step);
+  // exploded stack spans about -0.075 m to 0.62 m, so frame its centre from further back
+  mv.cameraTarget = to ? '0m 0.27m 0m' : HOME.target; mv.cameraOrbit = to ? '-28deg 80deg 1.95m' : HOME.orbit;
+}
+bA.onclick = () => setExplode(0);
+bE.onclick = () => setExplode(1);
+document.getElementById('b-cap').onclick = () => { setExplode(0); mv.cameraTarget = '0m 0.252m 0m'; mv.cameraOrbit = mv.clientWidth < mv.clientHeight ? '-6deg 45deg 0.30m' : '-6deg 45deg 0.19m'; };
+document.getElementById('b-reset').onclick = () => { setExplode(0); mv.cameraTarget = HOME.target; mv.cameraOrbit = HOME.orbit; };
+mv.addEventListener('load', () => {
+  // Screen emission (1.6) and ring emission (3.5) come from the GLB. Raise texture anisotropy to 16x so the
+  // screen stays sharp at oblique angles; model-viewer has no public API for this, so skip quietly if it changes.
+  const sym = Object.getOwnPropertySymbols(mv).find(s => s.description === 'scene');
+  const scene = sym && mv[sym];
+  if (scene && scene.traverse) scene.traverse(o => [].concat(o.material || []).forEach(m => ['map', 'emissiveMap'].forEach(k => {
+    if (m[k]) { m[k].anisotropy = 16; m[k].needsUpdate = true; }
+  })));
+  if (scene && scene.queueRender) scene.queueRender();
+});
+mv.addEventListener('load', () => { if (mv.availableAnimations.length) { mv.animationName = mv.availableAnimations[0]; mv.pause(); mv.currentTime = 0; } });
+const dlg = document.getElementById('zoom'), zi = document.getElementById('zoom-img');
+document.querySelectorAll('figure img').forEach(img => img.addEventListener('click', () => { zi.src = img.src; zi.alt = img.alt; dlg.showModal(); }));
+dlg.addEventListener('click', () => dlg.close());
+// The real screen is ~4.7 cm across, so at full-bottle zoom it is too few pixels to read; show a 2D copy until the camera is close.
+const inset = document.getElementById('inset');
+inset.onclick = () => { zi.src = 'img/oled_hero_ui.jpg'; zi.alt = 'Cap screen: live telemetry (demo values)'; dlg.showModal(); };
+mv.addEventListener('camera-change', () => { inset.hidden = mv.getCameraOrbit().radius < 0.4; });
+</script>

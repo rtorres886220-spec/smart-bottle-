@@ -1,0 +1,10 @@
+# build outputs (regenerate with pipeline/make_kit.py and pipeline/render_cycles.py)
+dist/
+renders/*_rgba.png
+build/
+# redundant: the maps actually used are in assets/tex
+textures_src/
+# local tooling
+node_modules/
+__pycache__/
+*.pyc

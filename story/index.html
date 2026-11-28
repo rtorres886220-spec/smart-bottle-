@@ -1,0 +1,524 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SmartBottle Story</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.22/dist/lenis.min.js"></script>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<style>
+/* Scroll story: one fixed three.js canvas behind five scrolling sections. Tokens match preview/index.html. */
+:root {
+  --bg: #08090B; --panel: #111317; --line: #23262c; --fg: #E8EBEF; --muted: #8E96A0;
+  --cyan: #00E5FF; --orange: #FF5500;
+  --display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --body: "Inter", system-ui, -apple-system, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --gutter: max(16px, env(safe-area-inset-left, 0px));
+  color-scheme: dark;
+}
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-stopped { overflow: clip; }
+html, body { margin: 0; background: var(--bg); color: var(--fg); }
+body { font-family: var(--body); font-size: 15px; line-height: 1.55; overflow-x: hidden; }
+
+/* fixed layers, back to front: glows, background word, canvas, overlays */
+.fx { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+.glow-base { background: radial-gradient(ellipse 70% 60% at 50% 70%, #15181d 0%, transparent 70%); }
+.glow-cyan { background: radial-gradient(ellipse 60% 50% at 50% 45%, rgba(0,229,255,.16) 0%, rgba(0,229,255,.04) 45%, transparent 75%); opacity: 0; }
+#bounce { position: absolute; left: 0; top: 0; width: 46vh; height: 46vh; margin: -23vh 0 0 -23vh; border-radius: 50%;
+  background: radial-gradient(circle, rgba(232,235,239,.10) 0%, rgba(0,229,255,.05) 40%, transparent 70%); filter: blur(24px); will-change: transform; }
+#bgword { display: grid; place-items: center; }
+#bgword span { font: 700 clamp(72px, 19vw, 300px)/1 var(--display); letter-spacing: -.04em; color: #fff; opacity: .035; white-space: nowrap; }
+#gl { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; touch-action: pan-y; outline: none; }
+#gl:focus-visible { box-shadow: inset 0 0 0 2px var(--cyan); }
+#gl.grab { cursor: grabbing; }
+
+/* callouts */
+#callouts svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+#callouts path { fill: none; stroke: var(--cyan); stroke-width: 1; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: .8; }
+.dot { position: absolute; left: 0; top: 0; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 0 3px rgba(0,229,255,.18); opacity: 0; }
+.lab { position: absolute; left: 0; top: 0; font: 12px var(--mono); letter-spacing: .02em; color: var(--fg); white-space: nowrap; opacity: 0;
+  padding: 3px 8px; background: rgba(17,19,23,.82); border: 1px solid var(--line); border-radius: 999px; }
+.lab.pulse { border-color: var(--cyan); color: var(--cyan); }
+#hud { position: absolute; left: 0; top: 0; font: 11px var(--mono); color: var(--muted); letter-spacing: .08em; white-space: nowrap; transform: translateX(-50%); opacity: 0; }
+#hud b { color: var(--fg); font-weight: 400; }
+#pick { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); font: 13px var(--mono); color: var(--cyan); padding: 6px 12px;
+  background: rgba(17,19,23,.9); border: 1px solid var(--line); border-radius: 999px; opacity: 0; transition: opacity .25s; pointer-events: none; z-index: 5; }
+#pick.on { opacity: 1; }
+#loading { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); font: 12px var(--mono); color: var(--muted); }
+
+/* scrolling content */
+main { position: relative; z-index: 2; pointer-events: none; }
+section { position: relative; display: flex; flex-direction: column; padding: 0 var(--gutter); }
+#s0 { height: 170vh; } #s1 { height: 340vh; } #s2 { height: 220vh; } #s3 { height: 200vh; } #s4 { height: 170vh; }
+.copy { position: sticky; top: 16vh; max-width: 400px; pointer-events: auto; display: grid; gap: 10px; }
+.copy.r { align-self: flex-end; }
+#s1 .copy { max-width: 300px; }
+.eyebrow { font: 12px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--cyan); }
+h1, h2 { font-family: var(--display); font-weight: 700; margin: 0; letter-spacing: -.01em; text-wrap: balance; }
+h1 { font-size: clamp(32px, 5vw, 56px); line-height: 1.05; }
+h2 { font-size: clamp(26px, 3.6vw, 40px); line-height: 1.1; }
+.copy p { margin: 0; color: var(--muted); max-width: 46ch; }
+.hint { font: 12px var(--mono); color: var(--muted); }
+kbd { font: 11px var(--mono); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; color: var(--fg); }
+.screen { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; margin-top: 6px; opacity: 0; }
+.screen img { width: clamp(96px, 14vw, 168px); aspect-ratio: 1; border-radius: 50%; display: block; border: 1px solid var(--line); }
+.screen span { font: 11px var(--mono); color: var(--muted); }
+dl { margin: 6px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; font-size: 14px; }
+dt { font: 12px var(--mono); color: var(--muted); padding-top: 2px; }
+dd { margin: 0; }
+.note { font-size: 12.5px; }
+footer { position: relative; z-index: 2; padding: 0 var(--gutter) 28px; font: 12px var(--mono); color: var(--muted); }
+
+@media (max-width: 860px), (max-aspect-ratio: 4/5) {
+  .copy, .copy.r, #s1 .copy { align-self: stretch; max-width: none; padding: 14px 16px; background: rgba(8,9,11,.78); border: 1px solid var(--line); border-radius: 12px;
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+  .copy.mt { top: 12px; }
+  .copy.mb { top: auto; bottom: 12px; margin-top: auto; }
+  h1 { font-size: 30px; } h2 { font-size: 24px; }
+  .copy p { font-size: 14px; }
+  .lab { font-size: 11px; padding: 2px 6px; }
+  dl { font-size: 13px; }
+}
+</style>
+</head>
+<body>
+<div class="fx glow-base" id="glowBase"></div>
+<div class="fx glow-cyan" id="glowCyan"></div>
+<div class="fx" id="bgwrap"><div id="bgword"><span>BOTTLE</span></div></div>
+<div class="fx"><div id="bounce"></div></div>
+<canvas id="gl" tabindex="0" aria-label="SmartBottle 3D model. Drag or use the arrow keys to rotate, R to reset."></canvas>
+<div class="fx" id="callouts" aria-hidden="true"><svg></svg><div id="hud"></div></div>
+<div id="pick" role="status" aria-live="polite"></div>
+<div id="loading">loading model…</div>
+
+<main>
+  <section id="s0" data-word="BOTTLE">
+    <div class="copy mt">
+      <div class="eyebrow">SmartBottle · concept</div>
+      <h1>A bottle with sensors in the base and a screen in the cap.</h1>
+      <p>A spectrometer and Qi2 coil under the vessel, bioimpedance strips on the grip, an AMOLED screen under glass in the lid. 21 modelled parts.</p>
+      <div class="hint">Drag to rotate · <kbd>R</kbd> resets · scroll to explore</div>
+    </div>
+  </section>
+  <section id="s1" data-word="21 PARTS">
+    <div class="copy mt">
+      <div class="eyebrow">01 · Anatomy</div>
+      <h2>Three stacks.</h2>
+      <p>The lid stack lifts, the steel vessel rises out of the shell, the base electronics drop. The offsets come from the CAD model.</p>
+    </div>
+  </section>
+  <section id="s2" data-word="AMOLED">
+    <div class="copy r mt">
+      <div class="eyebrow">02 · Cap &amp; display</div>
+      <h2>A round AMOLED under flat glass.</h2>
+      <p>A Ø48.6 mm display module sits 1.5 mm below the bezel, between two cyan light blades.</p>
+      <div class="screen" id="screen"><img src="img/oled_hero_ui.jpg" alt="Cap screen texture, full size" width="168" height="168"><span>Cap screen at full resolution<br>Demo telemetry, not real data</span></div>
+    </div>
+  </section>
+  <section id="s3" data-word="QI2">
+    <div class="copy mb">
+      <div class="eyebrow">03 · Base &amp; sensors</div>
+      <h2>Charging and sensing underneath.</h2>
+      <p>A Ø56 mm Qi2 coil, a spectrometer with six probe pins and an LSR base sit on a Ø90 mm dock.</p>
+    </div>
+  </section>
+  <section id="s4" data-word="SPECS">
+    <div class="copy r mb">
+      <div class="eyebrow">04 · Specs</div>
+      <h2>As modelled.</h2>
+      <dl>
+        <dt>Parts</dt><dd>21</dd>
+        <dt>Shell</dt><dd>Ø79 mm octagon, matte black DLC steel</dd>
+        <dt>Height</dt><dd>256.9 mm (267.9 mm on the dock)</dd>
+        <dt>Capacity</dt><dd>~585 mL (modelled)</dd>
+        <dt>Display</dt><dd>Ø48.6 mm AMOLED module under glass</dd>
+        <dt>Charging</dt><dd>Qi2 coil, Ø56 mm</dd>
+      </dl>
+      <p class="note">Concept model. Values on the screen are demo telemetry.</p>
+    </div>
+  </section>
+</main>
+<footer>SmartBottle concept · demo telemetry</footer>
+
+<script type="module">
+// Three motion layers on one model: scroll keyframes (la, Pl, Si), drag rotation with inertia (dm), idle turntable (Pl.y).
+// Units: metres, +Y up, front (+Z) faces the camera at ry = 0. Explode offsets are read from the model's Explode clip.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const { gsap, ScrollTrigger, Lenis } = window;
+gsap.registerPlugin(ScrollTrigger);
+
+// ---------- helpers ----------
+const lerp = (a, b, t) => a + (b - a) * t;
+const clamp01 = (x) => Math.min(1, Math.max(0, x));
+const ss = (e0, e1, x) => { const n = clamp01((x - e0) / (e1 - e0)); return n * n * (3 - 2 * n); };
+const damp = (rate, dt) => 1 - Math.exp(-rate * dt);
+const TAU = Math.PI * 2;
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---------- renderer, camera ----------
+const FOV = 24, D = 1.12;
+const H = 2 * D * Math.tan(THREE.MathUtils.degToRad(FOV / 2));   // visible height at z = 0, ~0.476 m
+const canvas = document.getElementById('gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+renderer.setClearColor(0x000000, 0);
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.4;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene();
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+const camera = new THREE.PerspectiveCamera(FOV, innerWidth / innerHeight, 0.01, 20);
+camera.position.set(0, 0, D);
+const key = new THREE.DirectionalLight(0xffffff, 0.6); key.position.set(0.6, 1, 1.2); scene.add(key);
+const KEY_NEUTRAL = new THREE.Color(0xffffff), KEY_CYAN = new THREE.Color(0xbfeeff);
+
+function resize() {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight);
+  measure();
+}
+
+// ---------- scene graph: la (pos, scale) > dm (drag quat) > Pl (ZXY euler) > Si (pivot) > model ----------
+const la = new THREE.Group(), dm = new THREE.Group(), Pl = new THREE.Group(), Si = new THREE.Group();
+Pl.rotation.order = 'ZXY';
+scene.add(la); la.add(dm); dm.add(Pl); Pl.add(Si);
+const proxy = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 24), new THREE.MeshBasicMaterial({ visible: false }));
+Si.add(proxy);
+
+// Model facts, replaced by measured values at load (defaults are the values checked in STATUS / §0).
+const M = { y0: -0.011, y1: 0.2569, r: 0.045, drop: -0.064, lift: 0.35898, vTop: 0.222, vLift: 0.206, specTop: 0.024, specDrop: -0.016 };
+const extent = (eB, eV, eL) => [M.y0 + M.drop * eB, Math.max(M.y1 + M.lift * eL, M.vTop + M.vLift * eV)];
+const mid = (eB, eV, eL) => { const [b, t] = extent(eB, eV, eL); return (b + t) / 2; };
+const baseMid = (eB) => (M.y0 + M.drop * eB + M.specTop + M.specDrop * eB) / 2;
+
+// ---------- keyframes: x in W, y in H, angles in rad, focus in model metres ----------
+const ZERO_E = { eBase: 0, eVessel: 0, eLid: 0 };
+function kf(i, p, mobile) {
+  let k;
+  switch (i) {
+    case 0: k = { x: .205, y: -.014, s: 1, rx: .10, ry: -.42, rz: .075, focus: mid(0, 0, 0), ...ZERO_E, idle: 1, glow: 0, fit: 0 }; break;
+    case 1: {
+      const st = 1 - .15 * ss(.9, 1, p);
+      const eL = ss(.02, .22, p) * st, eV = ss(.18, .38, p) * st, eB = ss(.30, .50, p) * st;
+      k = { x: 0, y: -.03, s: .9, rx: .32, ry: lerp(.5, -.5, p), rz: 0, focus: mid(eB, eV, eL), eBase: eB, eVessel: eV, eLid: eL, idle: 0, glow: .3, fit: 1 }; break;
+    }
+    case 2: k = { x: -.215, y: 0, s: 3.6, rx: .785, ry: -.10, rz: 0, focus: .250, ...ZERO_E, idle: 0, glow: 1, fit: 0 }; break;
+    case 3: k = { x: .215, y: 0, s: 2.2, rx: .45, ry: .60, rz: 0, focus: baseMid(1), eBase: 1, eVessel: 0, eLid: 0, idle: .5, glow: .25, fit: 0 }; break;
+    default: k = { x: -.215, y: -.014, s: .95, rx: .16, ry: -.85, rz: .12, focus: mid(0, 0, 0), ...ZERO_E, idle: .5, glow: 0, fit: 0 };
+  }
+  if (mobile) {
+    k.x = 0;
+    [k.y, k.s] = [[-.165, .62], [-.12, .56], [-.22, 2.2], [.20, 1.4], [.25, .50]][i];   // Anatomy sits below the copy panel
+  }
+  return k;
+}
+const KEYS = Object.keys(kf(0, 0, false));
+
+// ---------- sections ----------
+const sections = [...document.querySelectorAll('main > section')];
+let bounds = [];
+function measure() {
+  bounds = sections.map((el) => {
+    const a = el.getBoundingClientRect().top + scrollY;
+    return [a, Math.max(a, a + el.offsetHeight - innerHeight)];
+  });
+}
+const isMobile = () => innerWidth <= 860 || innerWidth / innerHeight < 0.8;
+function targetAt(y) {
+  const mob = isMobile(), n = bounds.length;
+  if (y <= bounds[0][0]) return { key: kf(0, 0, mob), sec: 0, p: 0 };
+  for (let i = 0; i < n; i++) {
+    const [a, b] = bounds[i];
+    if (y >= a && y <= b) { const p = b > a ? clamp01((y - a) / (b - a)) : 0; return { key: kf(i, p, mob), sec: i, p }; }
+    if (i < n - 1 && y > b && y < bounds[i + 1][0]) {
+      const t = ss(b, bounds[i + 1][0], y), A = kf(i, 1, mob), B = kf(i + 1, 0, mob), key = {};
+      for (const k of KEYS) key[k] = lerp(A[k], B[k], t);
+      return t < .5 ? { key, sec: i, p: 1 } : { key, sec: i + 1, p: 0 };
+    }
+  }
+  return { key: kf(n - 1, 1, mob), sec: n - 1, p: 1 };
+}
+
+// ---------- model ----------
+const parts = {};        // part number -> node
+const endY = new Map();  // node -> clip end translation y (m)
+const pickables = [];
+const GROUP = (n) => (n <= 4 ? 'eBase' : n === 8 ? 'eVessel' : n >= 9 ? 'eLid' : null);
+const label = (n) => n.replace(/^P(\d+)_/, '#$1 ').replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2').replace(/([a-z0-9])([A-Z])/g, '$1 $2');
+let ready = false;
+
+new GLTFLoader().load('SmartBottle.gltf.json', (gltf) => {
+  const root = gltf.scene;
+  root.updateMatrixWorld(true);
+  const aniso = renderer.capabilities.getMaxAnisotropy();
+  root.traverse((o) => {
+    if (o.userData && o.userData.part !== undefined) parts[o.userData.part] = o;
+  });
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    let p = o; while (p && (p.userData.part === undefined)) p = p.parent;
+    const num = p ? p.userData.part : 0;
+    if (num !== 19) pickables.push(o);   // #19 glass is see-through: taps pass to the screen under it
+    if (num === 18) for (const m of [].concat(o.material)) for (const k of ['map', 'emissiveMap']) if (m[k]) { m[k].anisotropy = aniso; m[k].needsUpdate = true; }
+  });
+  // Explode offsets: last keyframe of each translation track of the Explode clip (single source: the CAD echo).
+  const clip = gltf.animations.find((a) => a.name === 'Explode');
+  for (const tr of clip.tracks) {
+    const [name, prop] = tr.name.split('.');
+    if (prop !== 'position') continue;
+    const node = root.getObjectByName(name);
+    const y = tr.values[tr.values.length - 2];
+    endY.set(node, y);
+    const ex = node.userData.explode_offset_m;
+    if (ex !== undefined && Math.abs(ex - y) > 1e-5) console.error('explode offset mismatch', name, y, ex);
+  }
+  // Measured extents (assembled).
+  const box = new THREE.Box3().setFromObject(root);
+  M.y0 = box.min.y; M.y1 = box.max.y; M.r = Math.max(box.max.x, -box.min.x, box.max.z, -box.min.z);
+  M.drop = endY.get(parts[1]); M.lift = Math.max(endY.get(parts[20]), endY.get(parts[21]));
+  M.vTop = new THREE.Box3().setFromObject(parts[8]).max.y; M.vLift = endY.get(parts[8]);
+  const sb = new THREE.Box3().setFromObject(parts[4]); M.specTop = sb.max.y; M.specDrop = endY.get(parts[4]);
+  setupCallouts();
+  Si.add(root);
+  ready = true;
+  document.getElementById('loading').remove();
+  canvas.dataset.ready = '1';
+}, undefined, (err) => { console.error('model load failed', err && err.message); });
+
+// ---------- callouts ----------
+const CALLOUTS = [
+  { part: 18, side: -1 }, { part: 15, side: 1, front: true }, { part: 13, side: -1 },
+  { part: 8, side: 1 }, { part: 4, side: -1 }, { part: 3, side: 1 },
+];
+const svg = document.querySelector('#callouts svg'), coLayer = document.getElementById('callouts');
+function setupCallouts() {
+  for (const c of CALLOUTS) {
+    const node = parts[c.part];
+    const b = new THREE.Box3().setFromObject(node);   // node translation is 0 at load: model-local box
+    const cy = (b.min.y + b.max.y) / 2;
+    if (c.front) { c.local = new THREE.Vector3((b.min.x + b.max.x) / 2, cy, b.max.z); c.normal = new THREE.Vector3(0, 0, 1); }
+    else {
+      const r = Math.max(b.max.x, b.max.z), th = c.side * 0.75;
+      c.normal = new THREE.Vector3(Math.sin(th), 0, Math.cos(th));
+      c.local = c.normal.clone().multiplyScalar(r).setY(cy);
+    }
+    c.node = node;
+    c.dot = Object.assign(document.createElement('i'), { className: 'dot' });
+    c.lab = Object.assign(document.createElement('span'), { className: 'lab', textContent: label(node.name) });
+    c.path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    c.path.setAttribute('pathLength', '1');
+    svg.appendChild(c.path); coLayer.append(c.dot, c.lab);
+    c.w = 0;
+  }
+}
+
+// ---------- drag rotation with inertia ----------
+const targetQ = new THREE.Quaternion(), displayQ = new THREE.Quaternion(), IDENT = new THREE.Quaternion();
+const omega = new THREE.Vector3();
+const tmpQ = new THREE.Quaternion(), tmpV = new THREE.Vector3();
+let dragging = false, lastInteraction = -1e9, samples = [], downAt = null, moved = 0, last = null;
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+const pickAt = (x, y, list) => { ndc.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera); return ray.intersectObjects(list, false)[0]; };
+function rotateBy(dx, dy, t) {
+  const ang = Math.hypot(dx, dy) * (2.2 * Math.PI / Math.min(innerWidth, innerHeight));
+  if (!ang) return;
+  tmpV.set(dy, dx, 0).normalize();
+  targetQ.premultiply(tmpQ.setFromAxisAngle(tmpV, ang));
+  samples.push({ t, v: tmpV.clone().multiplyScalar(ang) });
+  while (samples.length && t - samples[0].t > 90) samples.shift();
+}
+canvas.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0 || !ready) return;
+  if (!pickAt(e.clientX, e.clientY, [proxy, ...pickables])) return;
+  dragging = true; try { canvas.setPointerCapture(e.pointerId); } catch { /* synthetic or ended pointer */ } canvas.classList.add('grab');
+  omega.set(0, 0, 0); samples = []; lastInteraction = performance.now();
+  downAt = [e.clientX, e.clientY]; last = [e.clientX, e.clientY]; moved = 0;
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (!dragging) return;
+  const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+  for (const ev of (evs.length ? evs : [e])) {
+    const dx = ev.clientX - last[0], dy = ev.clientY - last[1];
+    last = [ev.clientX, ev.clientY];
+    moved = Math.max(moved, Math.hypot(ev.clientX - downAt[0], ev.clientY - downAt[1]));
+    rotateBy(dx, dy, ev.timeStamp || performance.now());
+  }
+  lastInteraction = performance.now();
+});
+function endDrag(e, cancelled) {
+  if (!dragging) return;
+  dragging = false; canvas.classList.remove('grab');
+  const now = e.timeStamp || performance.now();
+  omega.set(0, 0, 0);
+  if (!reduced && samples.length >= 2 && now - samples[samples.length - 1].t < 55) {
+    const span = (samples[samples.length - 1].t - samples[0].t) / 1000;
+    for (const s of samples) omega.add(s.v);
+    omega.divideScalar(Math.max(0.016, span));
+    if (omega.length() > 22) omega.setLength(22);
+  }
+  samples = []; lastInteraction = performance.now();
+  if (!cancelled && moved < 6) tap(e.clientX, e.clientY);
+}
+canvas.addEventListener('pointerup', (e) => endDrag(e, false));
+canvas.addEventListener('pointercancel', (e) => endDrag(e, true));
+addEventListener('touchmove', (e) => { if (dragging) e.preventDefault(); }, { passive: false });
+function resetRotation() { omega.set(0, 0, 0); targetQ.identity(); lastInteraction = performance.now(); }
+canvas.addEventListener('dblclick', resetRotation);
+canvas.addEventListener('keydown', (e) => {
+  const d = { ArrowLeft: [-26, 0], ArrowRight: [26, 0], ArrowUp: [0, -26], ArrowDown: [0, 26] }[e.key];
+  if (d) { e.preventDefault(); rotateBy(d[0], d[1], performance.now()); samples = []; omega.set(0, 0, 0); lastInteraction = performance.now(); }
+  else if (e.key === 'r' || e.key === 'R') resetRotation();
+});
+
+// tap a part to name it
+const pickEl = document.getElementById('pick'); let pickTimer = 0;
+function tap(x, y) {
+  const hit = pickAt(x, y, pickables);
+  let o = hit && hit.object; while (o && o.userData.part === undefined) o = o.parent;
+  if (!o) return;
+  pickEl.textContent = label(o.name); pickEl.classList.add('on');
+  clearTimeout(pickTimer); pickTimer = setTimeout(() => pickEl.classList.remove('on'), 2500);
+  const c = CALLOUTS.find((k) => k.part === o.userData.part);
+  if (c) { c.lab.classList.add('pulse'); setTimeout(() => c.lab.classList.remove('pulse'), 1200); }
+}
+
+// ---------- scroll ----------
+const lenis = reduced ? null : new Lenis({ lerp: 0.085, wheelMultiplier: 0.9, smoothWheel: true });
+if (lenis) lenis.on('scroll', ScrollTrigger.update);
+if (!reduced) {
+  for (const s of sections) gsap.from(s.querySelectorAll('.copy > *'), { opacity: 0, y: 24, duration: .7, stagger: .06, ease: 'power3.out', scrollTrigger: { trigger: s, start: 'top 75%' } });
+}
+
+// ---------- overlays ----------
+const glowCyan = document.getElementById('glowCyan'), glowBase = document.getElementById('glowBase');
+const bounce = document.getElementById('bounce'), bgwrap = document.getElementById('bgwrap'), bgword = document.querySelector('#bgword span');
+const hud = document.getElementById('hud'), screenCopy = document.getElementById('screen');
+const v3 = new THREE.Vector3(), nrm = new THREE.Vector3(), hudEuler = new THREE.Euler(0, 0, 0, 'YXZ'), hudQ = new THREE.Quaternion();
+const toScreen = (v) => { v.project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; };
+const pad3 = (d) => String(Math.round(((d % 360) + 360) % 360) % 360).padStart(3, '0');
+let curWord = bgword.textContent;
+function setWord(w) {
+  if (w === curWord) return; curWord = w;
+  if (reduced) { bgword.textContent = w; return; }
+  gsap.to(bgword, { opacity: 0, duration: .2, ease: 'power2.in', onComplete: () => {
+    bgword.textContent = w; gsap.fromTo(bgword, { opacity: 0, scale: .97 }, { opacity: .035, scale: 1, duration: .5, ease: 'power3.out' });
+  } });
+}
+
+// ---------- frame ----------
+let cur = null, idleAngle = 0, idleGain = 0, lastT = performance.now(), lastScroll = scrollY, hudAcc = 0, coGain = 0, scrGain = 0, curSec = -1;
+let sApplied = 1;
+function frame() {
+  const now = performance.now();
+  const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+  const y = scrollY, scrollSpeed = Math.abs(y - lastScroll); lastScroll = y;
+  const T = targetAt(y);
+  if (!cur) cur = { ...T.key };
+  const kRate = damp(reduced ? 30 : 7.5, dt);
+  for (const k of KEYS) cur[k] = lerp(cur[k], T.key[k], kRate);
+
+  // drag inertia + scroll snap-back
+  if (!dragging) {
+    const w = omega.length();
+    if (w > 1e-4) { targetQ.premultiply(tmpQ.setFromAxisAngle(tmpV.copy(omega).divideScalar(w), w * dt)); omega.multiplyScalar(Math.exp(-1.5 * dt)); }
+    if (scrollSpeed > 3 && now - lastInteraction > 400) { targetQ.slerp(IDENT, damp(2.6, dt)); omega.multiplyScalar(Math.exp(-5 * dt)); }
+  }
+  displayQ.slerp(targetQ, damp(dragging ? 26 : 16, dt));
+
+  // idle turntable
+  const idle = !reduced && !dragging && now - lastInteraction >= 2600 && omega.lengthSq() < 0.01;
+  idleGain = lerp(idleGain, idle ? cur.idle : 0, damp(1.6, dt));
+  if (idleGain > .02) idleAngle += 0.32 * idleGain * dt;
+  if (cur.idle < 0.5) idleAngle = lerp(idleAngle, Math.round(idleAngle / TAU) * TAU, damp(2.2, dt));
+
+  // apply transforms
+  const W = H * camera.aspect;
+  const [bot, top] = extent(cur.eBase, cur.eVessel, cur.eLid);
+  const fitFrac = isMobile() ? 0.66 : 0.86;   // phones keep room above the stack for the copy panel
+  sApplied = lerp(cur.s, Math.min(cur.s, fitFrac * H / (top - bot)), cur.fit);
+  la.position.set(cur.x * W, cur.y * H, 0); la.scale.setScalar(sApplied);
+  dm.quaternion.copy(displayQ);
+  Pl.rotation.set(cur.rx, cur.ry + idleAngle, cur.rz);
+  Si.position.y = -cur.focus;
+  for (const [node, ey] of endY) { const g = GROUP(node.userData.part); node.position.y = g ? cur[g] * ey : 0; }
+  proxy.scale.set(M.r * 1.2, top - bot, M.r * 1.2); proxy.position.y = (bot + top) / 2;
+  key.color.copy(KEY_NEUTRAL).lerp(KEY_CYAN, cur.glow);
+  scene.updateMatrixWorld();
+  renderer.render(scene, camera);
+
+  // overlays
+  glowCyan.style.opacity = cur.glow.toFixed(3); glowBase.style.opacity = (1 - .5 * cur.glow).toFixed(3);
+  const [cx, cy] = toScreen(v3.setFromMatrixPosition(la.matrixWorld));
+  bounce.style.transform = `translate(${cx.toFixed(1)}px, ${cy.toFixed(1)}px) scale(${sApplied.toFixed(3)})`;
+  bgwrap.style.transform = `translateY(${-Math.min(y * 0.03, 0.2 * innerHeight)}px)`;
+  if (T.sec !== curSec) { curSec = T.sec; setWord(sections[curSec].dataset.word); }
+
+  // callouts (Anatomy)
+  const [a1, b1] = bounds[1];
+  const pA = clamp01((y - a1) / Math.max(1, b1 - a1));
+  coGain = lerp(coGain, y >= a1 && y <= b1 ? 1 : 0, damp(6, dt));
+  if (ready) CALLOUTS.forEach((c, n) => {
+    const r = coGain * ss(.14 + .12 * n, .22 + .12 * n, pA);
+    if (r < 0.002) { c.dot.style.opacity = c.lab.style.opacity = c.path.style.opacity = '0'; return; }
+    const [sx, sy] = toScreen(v3.copy(c.local).applyMatrix4(c.node.matrixWorld));
+    nrm.copy(c.normal).transformDirection(c.node.matrixWorld);   // camera looks down -Z with no rotation: view = world
+    const face = ss(-.25, .2, nrm.z);
+    if (!c.w) c.w = c.lab.offsetWidth;
+    const len = innerWidth < 520 ? 34 : 64;
+    const ex = sx + c.side * (14 + len), ey = sy - 14;
+    let lx = c.side > 0 ? ex + 6 : ex - 6 - c.w;
+    lx = Math.min(innerWidth - c.w - 8, Math.max(8, lx));
+    c.dot.style.transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px)`;
+    c.dot.style.opacity = (r * face).toFixed(3);
+    c.path.setAttribute('d', `M${sx.toFixed(1)} ${sy.toFixed(1)} L${(sx + c.side * 14).toFixed(1)} ${ey.toFixed(1)} L${ex.toFixed(1)} ${ey.toFixed(1)}`);
+    c.path.style.strokeDashoffset = (1 - r).toFixed(3); c.path.style.opacity = (0.8 * r).toFixed(3);
+    c.lab.style.opacity = r.toFixed(3);
+    c.lab.style.transform = `translate(${lx.toFixed(1)}px, ${(ey - 11 + (1 - r) * 18).toFixed(1)}px)`;
+    c.lab.style.filter = r > .99 ? 'none' : `blur(${((1 - r) * 6).toFixed(2)}px)`;
+  });
+
+  // screen copy (Cap & Display)
+  const [a2, b2] = bounds[2];
+  scrGain = lerp(scrGain, y >= a2 && y <= b2 ? ss(.15, .35, clamp01((y - a2) / Math.max(1, b2 - a2))) : 0, damp(8, dt));
+  screenCopy.style.opacity = scrGain.toFixed(3);
+
+  // HUD + test-readable state, ~30 Hz
+  hudAcc += dt;
+  if (hudAcc >= 1 / 30) {
+    hudAcc = 0;
+    const show = T.sec === 0 && ready;
+    hud.style.opacity = show ? '1' : '0';
+    if (show) {
+      hudEuler.setFromQuaternion(hudQ.copy(displayQ).multiply(Pl.quaternion), 'YXZ');
+      const d = THREE.MathUtils.radToDeg;
+      hud.innerHTML = `YAW <b>${pad3(d(hudEuler.y))}°</b> · PITCH <b>${pad3(d(hudEuler.x))}°</b> · ROLL <b>${pad3(d(hudEuler.z))}°</b>`;
+      const [hx, hy] = toScreen(v3.set(0, bot, 0).applyMatrix4(Si.matrixWorld));
+      hud.style.transform = `translate(${hx.toFixed(1)}px, ${(hy + 18).toFixed(1)}px) translateX(-50%)`;
+    }
+    const ds = canvas.dataset;
+    ds.section = T.sec; ds.p = T.p.toFixed(3); ds.s = sApplied.toFixed(4); ds.focus = cur.focus.toFixed(4);
+    ds.eLid = cur.eLid.toFixed(3); ds.eVessel = cur.eVessel.toFixed(3); ds.eBase = cur.eBase.toFixed(3);
+    ds.omega = omega.length().toFixed(3); ds.idle = idleAngle.toFixed(4); ds.cx = cx.toFixed(1); ds.cy = cy.toFixed(1);
+  }
+}
+
+addEventListener('resize', resize);
+new ResizeObserver(measure).observe(document.body);
+resize();
+gsap.ticker.lagSmoothing(0);
+gsap.ticker.add((time) => { if (lenis) lenis.raf(time * 1000); frame(); });
+</script>
+</body>
+</html>

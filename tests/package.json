@@ -7,7 +7,9 @@
   },
   "dependencies": {
     "@google/model-viewer": "3.5.0",
-    "three": "0.160.0",
-    "gltf-validator": "2.0.0-dev.3.10"
+    "gltf-validator": "2.0.0-dev.3.10",
+    "gsap": "3.12.5",
+    "lenis": "1.1.22",
+    "three": "0.160.0"
   }
 }

@@ -29,8 +29,24 @@
 - Removed: 10 unused materials, 19 unused SCAD variables (27 STLs re-exported identical), patch_glass.py, split.py, studio_viewer.html, test_viewer.html, amoled_ui.png, previews/.
 - Single sources: cad/SmartBottle.scad (/home/user/SmartBottle.scad is a symlink), pipeline/config.py (emission, glass), explode offsets and grid from SCAD echo.
 
+## Story page (2026-11-28, branch claude/zen-thompson-4hjsuw)
+New `story/index.html`: three 0.160.0 + GSAP 3.12.5/ScrollTrigger + Lenis 1.1.22. Five sections (Overview, Anatomy, Cap & Display, Base & Sensors, Specs) with
+scroll-keyed x/y/scale/rotation/pivot, a 3-stack explode (base −, vessel +, lid +) read from the Explode clip's end keyframes (checked against the
+node extras at load), six callouts, hand-rolled drag rotation with inertia, idle turntable with snap, HUD, glow follow, background-word parallax.
+Emission and glass values are untouched (GLB / config.py only).
+- Deviations from the build prompt, each found while checking: (1) Lenis 1.1.22 (newest 1.1.x); (2) the auto-fit is gated by a `fit` channel that is 1 only in
+  Anatomy (an unconditional fit would cap the 3.6× Cap close-up at 1.53); (3) phones fit the stack to 0.66 H (not 0.86) with Anatomy y −.12H, because the
+  copy panel covered the lid callouts; (4) Base & Sensors uses rx +.45 and eBase 1 (the planned −.55 / .6 showed only the dock underside, so the coil was hidden);
+  (5) the fling test asserts that friction slows the spin rather than decay under 0.1 rad/s, because SwiftShader renders at ~3 fps and dt is capped at 50 ms;
+  (6) test fling events are dispatched inside the page, because Playwright input arrives ~1 s apart at that frame rate; (7) getCoalescedEvents is secure-context only,
+  so on http the page falls back to the plain event.
+
 ## PROVEN
-- tests/run.js: all checks pass — glTF validator 0/0/0/0 on SmartBottle.glb and preview/SmartBottle.gltf.json; preview at 680/390 px under the artifact CSP (load, materials glass BLEND 0.12 / OLED 1.6 / ring 3.5 / anisotropy 16, inset flow, explode 1.999 s, early-click explode, 0 errors, no overflow); kit at 1000/390 px (standards mode, explode, 27 meshes, pick "#18 Display Module", buttons, 0 errors, no overflow). Command: `cd tests && node run.js`.
+- tests/run.js: 84/84 pass (40 before this change + 44 story checks). Command: `cd tests && node run.js` → "all checks passed". Story checks at 1280/680/390 px under the
+  artifact CSP: standards mode + lang, load, Overview assembled with HUD, fling spins (|w| 20.4) and slows, still drag → w 0, Anatomy fully exploded and stack ≤ 0.86 H
+  (1280: 0.861 at the 0.5% tolerance), six callouts visible in the viewport at p .86, Cap pivot .250 + screen copy, tap on the screen → "#18 Display Module", Base eBase 1,
+  Specs assembled, no overflow, 0 console errors; reduced motion: no idle spin, no Lenis. Screenshots (`--shots`) inspected at all three widths.
+- Earlier suite (unchanged): glTF validator 0/0/0/0 on SmartBottle.glb and preview/SmartBottle.gltf.json; preview at 680/390 px under the artifact CSP (load, materials glass BLEND 0.12 / OLED 1.6 / ring 3.5 / anisotropy 16, inset flow, explode 1.999 s, early-click explode, 0 errors, no overflow); kit at 1000/390 px (standards mode, explode, 27 meshes, pick "#18 Display Module", buttons, 0 errors, no overflow). Command: `cd tests && node run.js`.
 - OpenSCAD 2021.01: part 0, 23, 24 compile with 0 warnings; all 21 parts manifold (earlier pass).
 - web/SmartBottle.glb sha256 f0eac6626b0b2556551ab2a21778d5bd33a3512b7a6d35259ea0f4f3fb3bdda0 (built by pipeline/build_glb.py).
 - ruff (F, B, PLW, ARG, S101) clean on pipeline/; eslint 0 errors on page scripts (previous audit).
@@ -40,6 +56,9 @@
 - Kit: dist/SmartBottle_web_kit.zip, 19 files, 12,340,781 B, built by pipeline/make_kit.py (not tracked).
 
 ## UNPROVEN
+- Story page on a real GPU: frame rate, feel of the inertia/idle values, and the whole flow on a real phone (touch drag vs. scroll). Headless SwiftShader runs it at ~3 fps.
+- Story page as a claude.ai artifact (not published; needs the split model, tex/ and img/ from preview/ in the files map).
+- Story keyframe values are tuned against headless screenshots only.
 - Live artifact and kit on a real browser/GPU with the real CDN (tested in headless Chromium/SwiftShader with local library copies).
 - Anisotropy 16× uses a model-viewer private symbol; silently skipped if a future model-viewer changes it.
 - tests/package.json pins model-viewer 3.5.0 next to three 0.160.0 with legacy-peer-deps; model-viewer's bundle carries its own three, so the peer range does not apply (checked: same bundle bytes as earlier tests).
@@ -65,4 +84,4 @@
 - Locks not loaded (no DECISIONS.md / DESIGN_SPEC.md). No specified dimension changed; SCAD edits removed unused variables only (geometry re-export identical).
 
 ## Next action
-- Decide #20 position and viewer ring strength.
+- Open story/ on a real browser and phone (serve the repo root and copy preview/ model files next to it, or publish with a files map) and tune the feel; then decide #20 position and viewer ring strength.

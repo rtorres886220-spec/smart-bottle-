@@ -18,7 +18,7 @@
 | 13 | Code audit 2026-11-28 (ruff, eslint, OpenSCAD warnings, file/reference scan, headless checks): no version control; build inputs and tests only in a temporary scratchpad; kit page in quirks mode; Exploded ignored before load; Three.js labels and picking; Cycles box/bevel leaking through shared materials; outdated page copy; dead code and duplicated constants | See "Code audit fixes" below | tests/run.js 40 checks (2 validator, 2×7 preview, 2 early click, 2×11 kit); commits 69faee2..HEAD. Note: the Phase 1 commit message says 37 checks; the count at that commit was 38 |
 
 ## Code audit fixes (2026-11-28)
-- Repo: git in web/ (commits 44c6917 snapshot → Phase 0 69faee2 → Phase 1 8a17aa6 → Phases 2-4 f91e2eb → renders and v8 publish). Not pushed: GitHub refuses this session access to rtorres886220-spec/smart-bottle.
+- Repo: git in web/ (commits 44c6917 snapshot → Phase 0 69faee2 → Phase 1 8a17aa6 → Phases 2-4 f91e2eb → renders and v8 publish). Pushed to github.com/rtorres886220-spec/smart-bottle- (main).
 - Build inputs in the repo: assets/tex (4 maps × 8 ambientCG sets), assets/geo (27 STLs + layout.json), tests/.
 - Deterministic build: export_geo.py (SCAD part=24 → ordered STLs + echoed layout/explode offsets) → build_glb.py. Two OpenSCAD runs → byte-identical STLs; two builds → identical GLB sha f0eac662….
 - Pre-change rebuild check: build_glb.py on the old STLs reproduced the v7 GLB with 0 differences (nodes, materials, 33 images, all buffers, animation), also after the build_glb.py refactor.
@@ -36,6 +36,7 @@
 - ruff (F, B, PLW, ARG, S101) clean on pipeline/; eslint 0 errors on page scripts (previous audit).
 - Renders 01–04 re-rendered from GLB sha ad54b45f… (geometry identical to f0eac662…) with the per-part material code: bpy 5.3.0, 128 spp + OIDN, 100% (1600×2000, 2048×2048, 1300×2000, 1800×1500), 27 m 56 s total. Mean abs pixel diff vs previous: 01 0.01, 02 0.03, 03 0.59, 04 0.63 (/255; 03/04 previous were 70% and upscaled for the comparison).
 - Artifact v8 published (https://claude.ai/artifact/CKh9GAFGmbWFLT7tWb85JQ, version id 1795854212-ee91). The published index.html, as the host wraps it, passed all preview checks under the strict CSP (SB_PREVIEW_DIR=<copy> node run.js): standards mode, lang=en, load, materials, inset, explode, early click, 0 errors.
+- GitHub: main pushed to https://github.com/rtorres886220-spec/smart-bottle- (`git ls-remote origin` → refs/heads/main 1cb291b, same as local HEAD before this STATUS commit).
 - Kit: dist/SmartBottle_web_kit.zip, 19 files, 12,340,781 B, built by pipeline/make_kit.py (not tracked).
 
 ## UNPROVEN
@@ -44,7 +45,7 @@
 - tests/package.json pins model-viewer 3.5.0 next to three 0.160.0 with legacy-peer-deps; model-viewer's bundle carries its own three, so the peer range does not apply (checked: same bundle bytes as earlier tests).
 
 ## BLOCKED
-- Push to GitHub: rtorres886220-spec/smart-bottle not reachable from this session (private repo without Claude GitHub App access, or a different name). Fix: reconnect GitHub at claude.ai/connect-github and install the Claude GitHub App on the repo, then `git push -u origin main`.
+- None.
 
 ## FAKE (labelled demo data)
 - All telemetry values on the 3 OLED screens.
@@ -64,4 +65,4 @@
 - Locks not loaded (no DECISIONS.md / DESIGN_SPEC.md). No specified dimension changed; SCAD edits removed unused variables only (geometry re-export identical).
 
 ## Next action
-- Fix GitHub access and push (`git push -u origin main`; remote already set); until then keep the downloaded smart-bottle.bundle. Then decide #20 position and viewer ring strength.
+- Decide #20 position and viewer ring strength.

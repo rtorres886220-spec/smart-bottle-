@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SmartBottle Three.js</title>
+<style>
+  :root { --bg:#08090B; --fg:#E8ECF0; --mute:#8E96A0; --line:#24282E; --acc:#00D8FF; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--fg); font:14px/1.4 system-ui, sans-serif; overflow:hidden; }
+  canvas { display:block; touch-action:none; }
+  .ui { position:fixed; left:16px; bottom:16px; display:flex; flex-wrap:wrap; gap:8px; }
+  .ui button { background:#111418; color:var(--fg); border:1px solid var(--line); border-radius:999px; padding:8px 14px; font:inherit; cursor:pointer; }
+  .ui button[aria-pressed="true"] { border-color:var(--acc); color:var(--acc); }
+  .tag { position:fixed; top:12px; right:16px; color:var(--mute); font-size:12px; }
+  #pick { position:fixed; top:12px; left:16px; color:var(--acc); font-size:13px; min-height:1em; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="pick"></div>
+<div class="tag">drag to orbit · scroll to zoom · tap a part to name it</div>
+<div class="ui">
+  <button id="b-asm" aria-pressed="true">Assembled</button>
+  <button id="b-exp" aria-pressed="false">Exploded</button>
+  <button id="b-cap">Cap close-up</button>
+</div>
+<script type="module">
+// Minimal Three.js integration of SmartBottle.glb: orbit controls, animated explode, part picking.
+// Units: metres, +Y up. Telemetry on the screen texture is demo data.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.4;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x08090B);
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+
+const camera = new THREE.PerspectiveCamera(24, innerWidth / innerHeight, 0.01, 20);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.minDistance = 0.12; controls.maxDistance = 3;
+
+const HOME = { target: new THREE.Vector3(0, 0.13, 0), pos: new THREE.Vector3(-0.27, 0.53, 0.83) };
+const CAP = { target: new THREE.Vector3(0, 0.252, 0), pos: new THREE.Vector3(-0.014, 0.386, 0.134) };   // 45 deg elevation
+const EXP = { target: new THREE.Vector3(0, 0.27, 0), pos: new THREE.Vector3(-0.85, 0.6, 1.6) };
+let camGoal = null;
+function fly(v) { camGoal = { t: v.target.clone(), p: v.pos.clone() }; }
+controls.addEventListener('start', () => { camGoal = null; });   // a drag cancels any camera fly-to
+camera.position.copy(HOME.pos); controls.target.copy(HOME.target);
+
+let mixer, action, explodeGoal = 0, explodeT = 0;
+const pickables = []; let meshCount = 0;
+new GLTFLoader().load('SmartBottle.glb', (gltf) => {
+  scene.add(gltf.scene);
+  gltf.scene.traverse((o) => {
+    if (!o.isMesh) return;
+    meshCount++;
+    // the sapphire (#19) is see-through, so taps pass through it to the screen (#18) underneath
+    if (![].concat(o.material).some((m) => m.transparent)) pickables.push(o);
+    for (const m of [].concat(o.material)) {
+      for (const k of ['map', 'emissiveMap']) if (m[k]) m[k].anisotropy = renderer.capabilities.getMaxAnisotropy();
+    }
+  });
+  mixer = new THREE.AnimationMixer(gltf.scene);
+  action = mixer.clipAction(gltf.animations.find((a) => a.name === 'Explode') || gltf.animations[0]);
+  action.play(); action.paused = true; action.time = 0;
+  document.body.dataset.parts = String(meshCount);
+});
+
+function setExplode(on) {
+  explodeGoal = on ? 1 : 0;
+  document.getElementById('b-asm').setAttribute('aria-pressed', String(!on));
+  document.getElementById('b-exp').setAttribute('aria-pressed', String(on));
+  fly(on ? EXP : HOME);
+}
+document.getElementById('b-asm').onclick = () => setExplode(false);
+document.getElementById('b-exp').onclick = () => setExplode(true);
+document.getElementById('b-cap').onclick = () => { setExplode(false); fly(CAP); };
+
+// Tap a part to show its name (node names are P1_Dock ... P21_KnurlRing): 'P2_LSRBase' -> '#2 LSR Base'.
+const label = (n) => n.replace(/^P(\d+)_/, '#$1 ').replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2').replace(/([a-z0-9])([A-Z])/g, '$1 $2');
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); let down = null;
+renderer.domElement.addEventListener('pointerdown', (e) => { down = [e.clientX, e.clientY]; });
+renderer.domElement.addEventListener('pointerup', (e) => {
+  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
+  ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const hit = ray.intersectObjects(pickables, false)[0];
+  // multi-material parts load as a group of meshes named P18_DisplayModule_1, _2...; the part node carries extras.part
+  let o = hit && hit.object; while (o && !(o.userData && o.userData.part)) o = o.parent;
+  document.getElementById('pick').textContent = o ? label(o.name) : '';
+});
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight);
+});
+
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const dt = clock.getDelta();
+  if (action) {
+    explodeT += Math.sign(explodeGoal - explodeT) * Math.min(Math.abs(explodeGoal - explodeT), dt / 1.2);
+    action.time = explodeT * action.getClip().duration; mixer.update(0);
+    if (explodeT === explodeGoal && document.body.dataset.explode !== String(explodeGoal)) document.body.dataset.explode = String(explodeGoal);
+  }
+  if (camGoal) {
+    const k = 1 - Math.pow(0.002, dt);
+    camera.position.lerp(camGoal.p, k); controls.target.lerp(camGoal.t, k);
+    if (camera.position.distanceTo(camGoal.p) < 1e-3) camGoal = null;
+  }
+  controls.update(); renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>

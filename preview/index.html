@@ -1,3 +1,5 @@
+<!doctype html>
+<html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SmartBottle Pass 9</title>
@@ -60,7 +62,7 @@ dialog img { max-width: 96vw; max-height: 92vh; display: block; border-radius: 6
 
 <div class="wrap">
   <header>
-    <div class="eyebrow">24 oz smart bottle · pass 9 review</div>
+    <div class="eyebrow">24 oz smart bottle concept (model holds ~585 mL) · pass 9 review</div>
     <h1>SmartBottle Pass 9</h1>
     <p>Live web model on top, Blender Cycles showcase renders below, then the three OLED screen textures and what changed this pass. All screen telemetry values are demo values.</p>
   </header>
@@ -80,18 +82,18 @@ dialog img { max-width: 96vw; max-height: 92vh; display: block; border-radius: 6
         <button id="b-reset">Reset view</button>
       </div>
     </div>
-    <p class="mono" style="margin-top:10px">SmartBottle.glb · 7.5 MB · glTF validator: 0 errors, 0 warnings, 0 infos. Web viewer lighting differs from the Cycles studio rig.</p>
+    <p class="mono" style="margin-top:10px">SmartBottle.glb · 7.1 MB · glTF validator: 0 errors, 0 warnings, 0 infos. Web viewer lighting differs from the Cycles studio rig.</p>
   </section>
 
   <section>
     <h2>Cycles showcase renders</h2>
     <div class="shots">
       <figure><img src="img/01_Hero_Full_Body.jpg" alt="Hero full body render on the charging dock" loading="eager"><figcaption><b>01 Hero Full Body</b> · 30° elevated, docked on #1</figcaption></figure>
-      <figure><img src="img/02_Cap_OLED_Macro.jpg" alt="45 degree macro of the OLED cap" loading="eager"><figcaption><b>02 Cap OLED Macro</b> · 45° top-down, concept framing</figcaption></figure>
+      <figure><img src="img/02_Cap_OLED_Macro.jpg" alt="45 degree macro of the OLED cap" loading="eager"><figcaption><b>02 Cap OLED Macro</b> · 45° elevated, concept framing</figcaption></figure>
       <figure><img src="img/03_Exploded_Assembly.jpg" alt="Exploded vertical stack of all parts"><figcaption><b>03 Exploded Assembly</b> · full vertical stack</figcaption></figure>
       <figure><img src="img/04_Base_Internals_Macro.jpg" alt="Macro of spectrometer, Qi2 coil, LSR base and dock"><figcaption><b>04 Base Internals Macro</b> · #4 · #3 · #2 · #1</figcaption></figure>
     </div>
-    <p class="mono" style="margin-top:10px">Blender 5.3 Cycles (CPU) · 128 samples adaptive + OpenImageDenoise · 70% resolution · click any image to enlarge.</p>
+    <p class="mono" style="margin-top:10px">Blender 5.3 Cycles (CPU) · 128 samples adaptive + OpenImageDenoise · 01 and 02 full resolution, 03 and 04 at 70% (render predates the glass change) · click any image to enlarge.</p>
   </section>
 
   <section>
@@ -109,7 +111,7 @@ dialog img { max-width: 96vw; max-height: 92vh; display: block; border-radius: 6
     <div class="log">
       <div class="card"><h3>Geometry</h3><ul>
         <li><b>#21 knurl</b>: 45° helical flutes, smooth chamfered bezel, sapphire recessed 1.5 mm</li>
-        <li><b>#17 / #20</b>: two 0.8 mm cyan light blades, <span class="k">#00E5FF</span> at 4.5</li>
+        <li><b>#17 / #20</b>: two 0.8 mm cyan light blades, <span class="k">#00E5FF</span> at emission 3.5</li>
         <li><b>#15 latch</b>: seated in a front pocket, curved recessed <span class="w">#FF5500</span> bar</li>
         <li><b>#14 lid</b>: two 5 × 4 grilles flanking the latch</li>
         <li><b>#7 pad</b>: chamfered pocket in #5, 5 gold pins on the upper groove</li>
@@ -118,7 +120,7 @@ dialog img { max-width: 96vw; max-height: 92vh; display: block; border-radius: 6
         <li><b>#5</b>: Metal029 DLC black steel, metallic 0.78, roughness 0.44</li>
         <li><b>#6 / #8 / #9</b>: Metal009 brushed steel, #6 tinted #9D9890</li>
         <li><b>Box projection</b> (blend 0.25, ×10) on #1, #4, #5, #13, #14, #21</li>
-        <li><b>Bevel shader</b> 0.25 mm, 4 samples; sapphire IOR 1.77, roughness 0.005</li>
+        <li><b>Bevel shader</b> 0.25 mm, 4 samples; sapphire as thin non-refractive glass (12% opacity, roughness 0.02, clear coat)</li>
         <li><b>Studio</b>: HDRI 0.35, two vertical strips, overhead softbox, shadow-catcher floor</li>
       </ul></div>
       <div class="card"><h3>Dimension changes</h3><ul>
@@ -132,7 +134,7 @@ dialog img { max-width: 96vw; max-height: 92vh; display: block; border-radius: 6
         <li><b>PCB mesh</b>: closed 8 holes left by the old degenerate-face filter; every web mesh is now watertight</li>
         <li><b>#5 metallic</b>: effective 0.78 (was 0.77 from texture compression)</li>
         <li><b>Viewer</b>: Exploded button now explodes and frames the whole stack</li>
-        <li><b>OLED legibility</b>: larger type on all three screens with a tighter glow; screen dimmed in the viewer so white text no longer clips</li>
+        <li><b>OLED legibility</b>: larger type on all three screens, no baked glow, screen emission 1.6 so white text no longer clips</li>
         <li><b>Sapphire glass</b>: refractive glass replaced with thin non-refractive glass (12% opacity, clear coat), so the screen under it stays sharp; no baked glow on the UI; screen emission 1.6, ring emission 3.5; Cap close-up at 45° so both cyan rings show; renders now full size (1600×2000, 2048×2048) with no depth of field</li>
         <li><b>Blank model fix</b>: model data now ships as separate files the page's security policy allows</li>
       </ul></div>
@@ -152,10 +154,13 @@ dialog img { max-width: 96vw; max-height: 92vh; display: block; border-radius: 6
 const mv = document.getElementById('mv');
 const bA = document.getElementById('b-asm'), bE = document.getElementById('b-exp');
 const HOME = { orbit: '-18deg 62deg auto', target: 'auto auto auto' };
-let explodeT = 0, anim = null;
+let explodeT = 0, anim = null, wanted = 0;
 function setExplode(to) {
+  wanted = to;
   bA.setAttribute('aria-pressed', String(to === 0)); bE.setAttribute('aria-pressed', String(to === 1));
-  if (!mv.availableAnimations || !mv.availableAnimations.length) return;
+  // exploded stack spans about -0.075 m to 0.62 m, so frame its centre from further back
+  mv.cameraTarget = to ? '0m 0.27m 0m' : HOME.target; mv.cameraOrbit = to ? '-28deg 80deg 1.95m' : HOME.orbit;
+  if (!mv.loaded || !mv.availableAnimations.length) return;   // still loading: the load handler replays `wanted`
   mv.animationName = mv.availableAnimations[0]; mv.pause();
   const dur = mv.duration || 2, from = explodeT, t0 = performance.now();
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -168,8 +173,6 @@ function setExplode(to) {
     if (k < 1) anim = requestAnimationFrame(step);
   };
   anim = requestAnimationFrame(step);
-  // exploded stack spans about -0.075 m to 0.62 m, so frame its centre from further back
-  mv.cameraTarget = to ? '0m 0.27m 0m' : HOME.target; mv.cameraOrbit = to ? '-28deg 80deg 1.95m' : HOME.orbit;
 }
 bA.onclick = () => setExplode(0);
 bE.onclick = () => setExplode(1);
@@ -184,8 +187,9 @@ mv.addEventListener('load', () => {
     if (m[k]) { m[k].anisotropy = 16; m[k].needsUpdate = true; }
   })));
   if (scene && scene.queueRender) scene.queueRender();
+  if (mv.availableAnimations.length) { mv.animationName = mv.availableAnimations[0]; mv.pause(); mv.currentTime = 0; }
+  if (wanted) setExplode(wanted);   // Exploded was pressed while the model was loading
 });
-mv.addEventListener('load', () => { if (mv.availableAnimations.length) { mv.animationName = mv.availableAnimations[0]; mv.pause(); mv.currentTime = 0; } });
 const dlg = document.getElementById('zoom'), zi = document.getElementById('zoom-img');
 document.querySelectorAll('figure img').forEach(img => img.addEventListener('click', () => { zi.src = img.src; zi.alt = img.alt; dlg.showModal(); }));
 dlg.addEventListener('click', () => dlg.close());
@@ -194,3 +198,4 @@ const inset = document.getElementById('inset');
 inset.onclick = () => { zi.src = 'img/oled_hero_ui.jpg'; zi.alt = 'Cap screen: live telemetry (demo values)'; dlg.showModal(); };
 mv.addEventListener('camera-change', () => { inset.hidden = mv.getCameraOrbit().radius < 0.4; });
 </script>
+</html>

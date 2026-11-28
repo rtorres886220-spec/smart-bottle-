@@ -93,7 +93,7 @@ dialog img { max-width: 96vw; max-height: 92vh; display: block; border-radius: 6
       <figure><img src="img/03_Exploded_Assembly.jpg" alt="Exploded vertical stack of all parts"><figcaption><b>03 Exploded Assembly</b> · full vertical stack</figcaption></figure>
       <figure><img src="img/04_Base_Internals_Macro.jpg" alt="Macro of spectrometer, Qi2 coil, LSR base and dock"><figcaption><b>04 Base Internals Macro</b> · #4 · #3 · #2 · #1</figcaption></figure>
     </div>
-    <p class="mono" style="margin-top:10px">Blender 5.3 Cycles (CPU) · 128 samples adaptive + OpenImageDenoise · 01 and 02 full resolution, 03 and 04 at 70% (render predates the glass change) · click any image to enlarge.</p>
+    <p class="mono" style="margin-top:10px">Blender 5.3 Cycles (CPU) · 128 samples adaptive + OpenImageDenoise · full resolution · click any image to enlarge.</p>
   </section>
 
   <section>
@@ -137,6 +137,8 @@ dialog img { max-width: 96vw; max-height: 92vh; display: block; border-radius: 6
         <li><b>OLED legibility</b>: larger type on all three screens, no baked glow, screen emission 1.6 so white text no longer clips</li>
         <li><b>Sapphire glass</b>: refractive glass replaced with thin non-refractive glass (12% opacity, clear coat), so the screen under it stays sharp; no baked glow on the UI; screen emission 1.6, ring emission 3.5; Cap close-up at 45° so both cyan rings show; renders now full size (1600×2000, 2048×2048) with no depth of field</li>
         <li><b>Blank model fix</b>: model data now ships as separate files the page's security policy allows</li>
+        <li><b>Renders</b>: box projection and bevel now apply per part (gold on #7 is no longer box-projected), normal-map strengths match the web model; all four shots re-rendered at full resolution</li>
+        <li><b>Viewer</b>: Exploded pressed while the model loads now explodes once it arrives</li>
       </ul></div>
       <div class="card"><h3>Still open</h3><ul>
         <li>Lid band in shot 02 reads lighter grey than the concept</li>

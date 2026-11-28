@@ -13,7 +13,7 @@ python3 -m http.server 8000
 
 Then open:
 - http://localhost:8000/index.html: full showcase page (model-viewer 3.5.0): orbit, zoom, Assembled / Exploded / Cap close-up / Reset, screen inset, render gallery.
-- http://localhost:8000/three_example.html: minimal Three.js 0.160 starter: OrbitControls, animated explode, tap a part to see its name.
+- http://localhost:8000/three_example.html: minimal Three.js 0.160 starter: OrbitControls, animated explode, Cap close-up, tap a part to see its name (the see-through glass is skipped, so tapping the screen names #18).
 
 Both pages load their 3D library from cdn.jsdelivr.net, so they need internet access.
 
@@ -25,7 +25,7 @@ Both pages load their 3D library from cdn.jsdelivr.net, so they need internet ac
 | `index.html` | model-viewer showcase page |
 | `three_example.html` | Three.js integration example |
 | `img/` | JPEGs used by `index.html` |
-| `renders_full/` | Blender Cycles PNG renders. 01 and 02 are current; 03 and 04 predate the glass change |
+| `renders_full/` | Blender Cycles PNG renders at full resolution (01 1600×2000, 02 2048×2048, 03 1300×2000, 04 1800×1500) |
 | `screens/` | The 3 OLED UI textures, 2048×2048 PNG |
 | `source/SmartBottle.scad` | Parametric OpenSCAD source (`-D part=k` renders part k) |
 

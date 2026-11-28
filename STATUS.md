@@ -1,4 +1,4 @@
-# SmartBottle — STATUS (pass 9 + audit, 2026-11-27)
+# SmartBottle — STATUS (pass 9 + audits, updated 2026-11-28)
 
 ## Audit findings → fixes
 | # | Finding (how found) | Fix | Verified by |
@@ -10,37 +10,57 @@
 | 5 | Preview: Exploded button left parts assembled (currentTime = duration wraps to 0 on looping clip) | Clamp to duration − 0.001 | Playwright: currentTime 1.999 desktop + phone |
 | 6 | Preview: exploded stack cropped (camera kept assembled target) | Target 0.27 m, radius 1.95 m, max orbit 3 m | Screenshot shows dock → bezel |
 | 7 | Preview: "Â·" mojibake, no viewport meta | Added charset + viewport; hint hidden < 720 px | Playwright text check; 0 console errors; overflowX 0 at 390 px |
+| 8 | STATUS claim "pad 0.8 mm proud" was actually 0.75 (0.05 embed) | Fixed by #1 | Pad now exactly 1.8 − 1.0 = 0.8 |
 | 9 | Live preview showed a blank 3D model: the artifact's security policy blocks fetch() of data: URIs, and the glTF stored its mesh buffer and textures as data:/blob: (reproduced in Playwright with a strict CSP: the fetch was refused and the load timed out) | `web/pipeline/split_ext.py` writes the buffer to SmartBottle.buf.wasm (the server refused .bin) and the textures to tex/t00–t32 as separate same-origin files | Validator 0/0/0/0; Playwright with the same CSP: load event, 0 console errors; published as v3 |
 | 10 | OLED screen blurry and unreadable in the web viewer (user report): the screen covers ~300 px, the small text lines were too fine, emissive strength 2.8 clipped under ACES, and the close-up camera was held back by the default minimum zoom | oled_ui.py type enlarged with a fit check per row and a tighter glow; viewer sets emissive to 1.2 at load; min-camera-orbit 0.12 m; Cap close-up camera at 24° / 0.16 m (0.27 m when the viewer is portrait); shots 01 and 02 re-rendered | Playwright with a strict CSP: model loads, emissiveStrength 1.2, 0 errors, overflowX 0 at desktop and 390 px; screenshots are readable; validator 0/0/0/0; only tex t29 changed; published as v4/v5 |
 | 11 | At full-bottle zoom the screen covers ~90 px (user screenshot, 648×466 viewer), too few pixels for any texture to be readable | Corner copy of the cap screen in the viewer (200 px desktop, 84 px under 520 px); tap opens it full size; hidden when the camera is under 0.4 m | Playwright at 680 px and 390 px with a strict CSP: visible at home view, dialog opens, hidden after Cap close-up, shown after Reset, 0 errors, overflowX 0; published as v6 |
 | 12 | User: screen blurry, cyan halos #17/#20 missing, camera too steep | #19 refractive sapphire (transmission 1, IOR 1.77) replaced with non-refractive architectural glass: GLB alpha BLEND 0.12, roughness 0.02, clearcoat 1, no transmission; Cycles mix(Transparent, Glossy r0.01) by 0.1+0.9×LayerWeight(0.08).Fresnel. #18 emission 2.8→1.6 (GLB, Cycles, viewer override removed); baked arc bloom and text glow removed from oled_ui.py; viewer texture anisotropy 16×. #17/#20 emission 4.5→3.5. Viewer Cap close-up 66°→45° elevation (rings were on the side wall, hidden from 66°). Cycles: DOF explicitly off, 100% res, cap 2048×2048; render-only 0.02 mm lift of #19 (delta_location) because its underside is coplanar with the #18 top at 254.2 mm and, once transparent, rays crossing that plane hit #18's stretched side wall (vertical streaks; bisected: gone with glass hidden, still there with pure Transparent, gone with lift). GLB/SCAD geometry unchanged (patch_glass.py edits materials + one texture only) | gltf-validator 0/0/0/0; viewer reports glass BLEND a0.12, AMOLED 1.6, rings 3.5, emissiveMap anisotropy 16; Playwright 680/390 px strict CSP 0 errors, overflowX 0, inset flow passes; Cycles 01 1600×2000 + 02 2048×2048, 128 spp, 20 m 23 s, log shows sapphire-arch + GLASS LIFT; published as v7 (1795796656-9e9e) |
-| 8 | STATUS claim "pad 0.8 mm proud" was actually 0.75 (0.05 embed) | Fixed by #1 | Pad now exactly 1.8 − 1.0 = 0.8 |
+| 13 | Code audit 2026-11-28 (ruff, eslint, OpenSCAD warnings, file/reference scan, headless checks): no version control; build inputs and tests only in a temporary scratchpad; kit page in quirks mode; Exploded ignored before load; Three.js labels and picking; Cycles box/bevel leaking through shared materials; outdated page copy; dead code and duplicated constants | See "Code audit fixes" below | tests/run.js 40 checks (2 validator, 2×7 preview, 2 early click, 2×11 kit); commits 69faee2..HEAD. Note: the Phase 1 commit message says 37 checks; the count at that commit was 38 |
+
+## Code audit fixes (2026-11-28)
+- Repo: git in web/ (commits 44c6917 snapshot → Phase 0 69faee2 → Phase 1 8a17aa6 → Phases 2-4 f91e2eb → renders and v8 publish). Not pushed: GitHub refuses this session access to rtorres886220-spec/smart-bottle.
+- Build inputs in the repo: assets/tex (4 maps × 8 ambientCG sets), assets/geo (27 STLs + layout.json), tests/.
+- Deterministic build: export_geo.py (SCAD part=24 → ordered STLs + echoed layout/explode offsets) → build_glb.py. Two OpenSCAD runs → byte-identical STLs; two builds → identical GLB sha f0eac662….
+- Pre-change rebuild check: build_glb.py on the old STLs reproduced the v7 GLB with 0 differences (nodes, materials, 33 images, all buffers, animation), also after the build_glb.py refactor.
+- New GLB vs v7: positions/normals equal, UV noise ≤ 9.3e-6, 28 of ~60k tangent corners flipped handedness at degenerate-UV vertices (P5 20, P7 2, P13 6); validator 0/0/0/0.
+- Pages: doctype + lang; Exploded-before-load replays after load; one load handler; copy corrected (7.1 MB, 45° elevated, emission 3.5, non-refractive glass, no glow, ~585 mL vs 24 oz spec, full-res renders).
+- three_example: glass not pickable (tap on screen → "#18 Display Module"), labels split ("#2 LSR Base"), no "_1" suffix, Reset duplicate and window.__sb removed, drag cancels fly-to, DPR on resize.
+- Cycles: per-part material copies (gold box only on #4/#13, bevel only on #7; #12 lens no longer box-projected); GLB normal strengths kept (0.10–0.25) instead of a forced 0.2.
+- Removed: 10 unused materials, 19 unused SCAD variables (27 STLs re-exported identical), patch_glass.py, split.py, studio_viewer.html, test_viewer.html, amoled_ui.png, previews/.
+- Single sources: cad/SmartBottle.scad (/home/user/SmartBottle.scad is a symlink), pipeline/config.py (emission, glass), explode offsets and grid from SCAD echo.
 
 ## PROVEN
-- All 21 parts + material export compile locally (`openscad -D part=k`), rc 0, watertight (trimesh); CGAL parts report "Simple: yes".
-- openscad-web design CDLFamPoSIDsOpvi synced via check_model: bbox 90×90×267.9, volume 384,206.8 mm³ vs local per-part sum 384,206.4.
-- web/SmartBottle.glb (sha256 a1bb12be…71ce, 7,480,104 B): 33 textures, 22 materials, 46,932 tris, 2 s explode anim.
-- Renders re-run from that GLB (bpy 5.3.0, 128 spp + OIDN, 70%): mean abs pixel diff vs pre-audit 0.02–0.15 / 255.
-- web/SmartBottle.glb after pass 12 (sha256 ad54b45f…c315, 7,145,864 B), produced by pipeline/patch_glass.py from the v6 GLB.
-- Preview https://claude.ai/artifact/CKh9GAFGmbWFLT7tWb85JQ v6: loads in headless Chromium (model-viewer 3.5.0 served locally because jsdelivr is blocked in this sandbox), all 4 buttons and zoom dialog work.
-
-- web/dist/SmartBottle_web_kit.zip (11,151,014 B, 24 files): GLB ad54b45f…, model-viewer index.html, Three.js 0.160 three_example.html, README. Headless Chromium at 1000 and 390 px via $S/glass/kit.js: both pages load, explode reaches 2.0 s / 1.0, picking returns '#8 Inner Vessel', 0 errors, overflowX 0.
+- tests/run.js: all checks pass — glTF validator 0/0/0/0 on SmartBottle.glb and preview/SmartBottle.gltf.json; preview at 680/390 px under the artifact CSP (load, materials glass BLEND 0.12 / OLED 1.6 / ring 3.5 / anisotropy 16, inset flow, explode 1.999 s, early-click explode, 0 errors, no overflow); kit at 1000/390 px (standards mode, explode, 27 meshes, pick "#18 Display Module", buttons, 0 errors, no overflow). Command: `cd tests && node run.js`.
+- OpenSCAD 2021.01: part 0, 23, 24 compile with 0 warnings; all 21 parts manifold (earlier pass).
+- web/SmartBottle.glb sha256 f0eac6626b0b2556551ab2a21778d5bd33a3512b7a6d35259ea0f4f3fb3bdda0 (built by pipeline/build_glb.py).
+- ruff (F, B, PLW, ARG, S101) clean on pipeline/; eslint 0 errors on page scripts (previous audit).
+- Renders 01–04 re-rendered from GLB sha ad54b45f… (geometry identical to f0eac662…) with the per-part material code: bpy 5.3.0, 128 spp + OIDN, 100% (1600×2000, 2048×2048, 1300×2000, 1800×1500), 27 m 56 s total. Mean abs pixel diff vs previous: 01 0.01, 02 0.03, 03 0.59, 04 0.63 (/255; 03/04 previous were 70% and upscaled for the comparison).
+- Kit: dist/SmartBottle_web_kit.zip, 19 files, 12,340,781 B, built by pipeline/make_kit.py (not tracked).
 
 ## UNPROVEN
-- Web kit on the user's machine with real CDN access (CDN routed to local copies in tests).
-- Live artifact page in a real browser/GPU (tested here only in headless Chromium/SwiftShader against local files).
-- Anisotropy 16× is set through a model-viewer private symbol (no public API); silently skipped if a future model-viewer changes it.
-- #20 location conflict: user describes #20 as an inner ring around the sapphire edge; the model has it on the outer bezel wall (r 30.3–31.0 mm, z 252.6–253.4). Not moved; awaiting user decision.
-- openscad-web assembly `manifold:false` — union of touching parts (contact faces); every individual part is manifold.
+- Live artifact and kit on a real browser/GPU with the real CDN (tested in headless Chromium/SwiftShader with local library copies).
+- Anisotropy 16× uses a model-viewer private symbol; silently skipped if a future model-viewer changes it.
+- tests/package.json pins model-viewer 3.5.0 next to three 0.160.0 with legacy-peer-deps; model-viewer's bundle carries its own three, so the peer range does not apply (checked: same bundle bytes as earlier tests).
+
+## BLOCKED
+- Push to GitHub: rtorres886220-spec/smart-bottle not reachable from this session (private repo without Claude GitHub App access, or a different name). Fix: reconnect GitHub at claude.ai/connect-github and install the Claude GitHub App on the repo, then `git push -u origin main`.
 
 ## FAKE (labelled demo data)
 - All telemetry values on the 3 OLED screens.
 
-## Deviations (unchanged from pass 9)
-- Arc 12 → 7:30 (225°) vs "78%"; height +1.9 mm; latch top 243.8; darker lid/latch/pad tints; Blender box tile ×10 vs GLB 30 mm; bevel shader-only; ambientCG textures.
+## Deviations (unchanged)
+- Arc 12 → 7:30 (225°) vs "78%"; height +1.9 mm; latch top 243.8; darker lid/latch/pad tints; Blender box tile ×10 (100 mm) vs GLB 30 mm; bevel shader-only; ambientCG textures.
+- Cycles normal-map strength now follows the GLB (0.10–0.25); pass-9 task 3.3 had asked for 0.2 on box parts. To restore: set the NORMAL_MAP strength to 0.2 in the box branch of render_cycles.py.
+
+## Open decisions (owner)
+- #20 position: outer bezel wall as modelled (r 30.3–31.0, z 252.6–253.4) or inner ring at the sapphire edge as described.
+- Ring brightness in the viewer: 3.5 reads pale cyan under ACES; recommendation 1.6 in the viewer only.
+- #11 O-ring material: currently Plastic012A matte polymer; the removed dedicated option was DEFAULT silicone O-ring #3A3D42, metallic 0, roughness 0.6.
+- Capacity: model holds ~585 mL (19.8 fl oz) vs the 24 oz (710 mL) spec; relabelled, not resized.
+- Lid band in shot 02 reads lighter grey than the concept.
 
 ## Locks touched
-- Locks not loaded (no DECISIONS.md / DESIGN_SPEC.md). Interface overlaps removed were 0.02–0.05 mm, not specified dimensions.
+- Locks not loaded (no DECISIONS.md / DESIGN_SPEC.md). No specified dimension changed; SCAD edits removed unused variables only (geometry re-export identical).
 
 ## Next action
-- Open v7 on a real device; decide #20 location (outer wall as modeled vs inner ring at sapphire edge as described) and ring strength in the viewer (3.5 reads pale cyan under ACES).
+- Fix GitHub access and push; then decide #20 position and viewer ring strength.

@@ -202,6 +202,12 @@ async function storyChecks(browser, name, viewport) {
   [ok, s] = await waitState(page, (s) => s.section === 1 && near(s.eLid, 1, .003) && near(s.eVessel, 1, .003) && near(s.eBase, 1, .003));
   check(`[story ${name}] Anatomy p=.5: lid, vessel and base fully exploded`, ok, s);
   const stackH = s.s * ((0.2569 + 0.35898 * s.eLid) - (-0.011 - 0.064 * s.eBase)) / H_VIS;
+  if (name === '1280') {
+    // render on demand: once the scene settles (Anatomy has no idle spin) the page stops drawing
+    let still = false, r0 = (await state(page)).renders; const t0 = Date.now();
+    while (!still && Date.now() - t0 < 40000) { await page.waitForTimeout(1500); const r1 = (await state(page)).renders; still = r1 === r0; r0 = r1; }
+    check(`[story ${name}] settled scene stops rendering`, still, { renders: r0 });
+  }
   check(`[story ${name}] Anatomy: auto-fit keeps the exploded stack in frame (height <= 0.86 H)`, stackH <= 0.86 * 1.005, { s: s.s, stackH: +stackH.toFixed(4) });
   await shot(page, `story_${name}_1_anatomy_50`);
   await scrollTo(page, 1, .86);
@@ -236,6 +242,18 @@ async function storyChecks(browser, name, viewport) {
   await page.close();
 }
 
+async function storyRepoLayout(browser) {
+  // Served from the repo root, story/ has no model files of its own: it must fall back to ../preview/.
+  const { page, errors } = await open(browser, WEB, { width: 1280, height: 800 }, { csp: true });
+  await page.goto('http://site.test/story/index.html');
+  const loaded = await page.waitForSelector('#gl[data-ready="1"]', { state: 'attached', timeout: 60000 }).then(() => true, () => false);
+  const img = await page.$eval('#screen img', (i) => new Promise((r) => (i.complete && i.naturalWidth ? r(i.naturalWidth) : setTimeout(() => r(i.naturalWidth), 3000))));
+  check('[story repo layout] model and screen image load from ../preview/', loaded && img > 0, { loaded, img });
+  const other = errors.filter((e) => !/404/.test(e));
+  check('[story repo layout] no console errors besides the first-choice 404s', other.length === 0, other);
+  await page.close();
+}
+
 async function storyReduced(browser) {
   const { page, errors } = await open(browser, STORY, { width: 680, height: 800 }, { csp: true, reducedMotion: 'reduce' });
   await page.goto('http://site.test/index.html');
@@ -258,6 +276,7 @@ async function storyReduced(browser) {
     if (want('story')) {
       for (const [n, vp] of [['1280', { width: 1280, height: 800 }], ['680', { width: 680, height: 800 }], ['390', { width: 390, height: 844 }]]) await storyChecks(browser, n, vp);
       await storyReduced(browser);
+      await storyRepoLayout(browser);
     }
     if (!want('kit')) { /* skipped */ } else if (fs.existsSync(KIT)) {
       for (const [n, vp] of [['1000', { width: 1000, height: 800 }], ['390', { width: 390, height: 844 }]]) await kitChecks(browser, n, vp);

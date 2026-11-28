@@ -41,11 +41,26 @@ Emission and glass values are untouched (GLB / config.py only).
   (6) test fling events are dispatched inside the page, because Playwright input arrives ~1 s apart at that frame rate; (7) getCoalescedEvents is secure-context only,
   so on http the page falls back to the plain event.
 
+## Story page smoothness audit (2026-11-28)
+Fixes in `story/index.html`:
+- Model never loaded when story/ was served from the repo (no model files in story/): it now tries `SmartBottle.gltf.json`, then `../preview/`; same for the cap image; file:// shows how to serve it.
+- Drawing buffer and overlays sized from the canvas (100lvh), not innerHeight, so a phone toolbar showing or hiding no longer reallocates the WebGL buffer mid-scroll; buffer is set only when size or ratio changes.
+- Render on demand: the scene is drawn only when a transform, explode, glow or size changed (settled Anatomy draws nothing).
+- Shaders compiled (`compileAsync`) and all 33 textures uploaded (`initTexture`) before the model is shown; canvas fades in.
+- Pixel ratio capped at 2x and ~3.7 MP; steps down by 0.125 (floor 1x) when frame times spread above the display interval.
+- Removed per-frame cost: backdrop-filter on phone copy panels, animated blur on callout labels, unchanged style writes (cached), per-frame allocations (keyframes into reused objects), a mid-frame offsetWidth read, and the non-passive window touchmove listener that could hold touch scrolling.
+- HUD now follows the model every frame (was 30 Hz); text still refreshes at 30 Hz.
+- Scroll source is Lenis' sub-pixel value; scroll snap-back uses px/s (was px/frame); quaternions renormalised; follow rate 11/s with Lenis lerp 0.1 (was 7.5 and 0.085) to cut the double-smoothing lag.
+- Import map moved before any module fetch; three modules preloaded; GSAP/Lenis deferred; background word centred (its wrapper had no height, so it sat at the top).
+
 ## PROVEN
-- tests/run.js: 84/84 pass (40 before this change + 44 story checks). Command: `cd tests && node run.js` → "all checks passed". Story checks at 1280/680/390 px under the
+- tests/run.js: 87/87 pass (40 earlier + 47 story checks; new: settled scene stops rendering, story served from the repo root loads model and image from ../preview/). Command: `cd tests && node run.js` → "all checks passed". Story checks at 1280/680/390 px under the
   artifact CSP: standards mode + lang, load, Overview assembled with HUD, fling spins (|w| 20.4) and slows, still drag → w 0, Anatomy fully exploded and stack ≤ 0.86 H
   (1280: 0.861 at the 0.5% tolerance), six callouts visible in the viewport at p .86, Cap pivot .250 + screen copy, tap on the screen → "#18 Display Module", Base eBase 1,
   Specs assembled, no overflow, 0 console errors; reduced motion: no idle spin, no Lenis. Screenshots (`--shots`) inspected at all three widths.
+- Per-frame main-thread cost, before (9dd031f) vs after, Chrome CDP Performance counters with WebGL draw calls stubbed so headless runs at 60 fps, 1280x800, 6 s per phase
+  (probe script in the session scratchpad, not committed): settled Anatomy 1.00 → 0 layouts/frame, 1.00 → 0 style recalcs/frame, 1.53 → 0.12 ms script/frame;
+  scrolling 1.00 → 0.87 layouts/frame, 1.45 → 1.32 ms script/frame, 2.6 → 2.2 ms task/frame.
 - Earlier suite (unchanged): glTF validator 0/0/0/0 on SmartBottle.glb and preview/SmartBottle.gltf.json; preview at 680/390 px under the artifact CSP (load, materials glass BLEND 0.12 / OLED 1.6 / ring 3.5 / anisotropy 16, inset flow, explode 1.999 s, early-click explode, 0 errors, no overflow); kit at 1000/390 px (standards mode, explode, 27 meshes, pick "#18 Display Module", buttons, 0 errors, no overflow). Command: `cd tests && node run.js`.
 - OpenSCAD 2021.01: part 0, 23, 24 compile with 0 warnings; all 21 parts manifold (earlier pass).
 - web/SmartBottle.glb sha256 f0eac6626b0b2556551ab2a21778d5bd33a3512b7a6d35259ea0f4f3fb3bdda0 (built by pipeline/build_glb.py).
@@ -56,7 +71,7 @@ Emission and glass values are untouched (GLB / config.py only).
 - Kit: dist/SmartBottle_web_kit.zip, 19 files, 12,340,781 B, built by pipeline/make_kit.py (not tracked).
 
 ## UNPROVEN
-- Story page on a real GPU: frame rate, feel of the inertia/idle values, and the whole flow on a real phone (touch drag vs. scroll). Headless SwiftShader runs it at ~3 fps.
+- Story page on a real GPU and phone: actual frame rate, whether the GPU-side fixes (render on demand, no backdrop blur, pixel cap, adaptive ratio, buffer not resized on toolbar change, shader warm-up) remove visible jank, feel of the follow/inertia values, touch drag vs. scroll. Headless SwiftShader cannot measure GPU smoothness (~3 fps with draws on).
 - Story page as a claude.ai artifact (not published; needs the split model, tex/ and img/ from preview/ in the files map).
 - Story keyframe values are tuned against headless screenshots only.
 - Live artifact and kit on a real browser/GPU with the real CDN (tested in headless Chromium/SwiftShader with local library copies).
@@ -84,4 +99,4 @@ Emission and glass values are untouched (GLB / config.py only).
 - Locks not loaded (no DECISIONS.md / DESIGN_SPEC.md). No specified dimension changed; SCAD edits removed unused variables only (geometry re-export identical).
 
 ## Next action
-- Open story/ on a real browser and phone (serve the repo root and copy preview/ model files next to it, or publish with a files map) and tune the feel; then decide #20 position and viewer ring strength.
+- Serve the repo root (`python3 -m http.server` in the repo, open /story/) on a real browser and phone, check smoothness and tune the feel; then decide #20 position and viewer ring strength.

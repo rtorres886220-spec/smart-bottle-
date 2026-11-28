@@ -13,7 +13,7 @@ Blender Cycles showcase renders, and a downloadable web kit.
 | `ui/` | The three 2048 × 2048 OLED screen textures (demo telemetry) |
 | `SmartBottle.glb` | The web model: 21 parts, 22 materials, 33 textures, `Explode` clip 0 → 2 s |
 | `preview/` | The claude.ai artifact page; the model is split into `.gltf.json` + `.buf.wasm` + `tex/` for the artifact's CSP |
-| `story/` | Scroll-story page: fixed three.js canvas, scroll-keyed pose and explode, drag with inertia, idle turntable. Loads the split model and images from `preview/` (publish them next to it) |
+| `story/` | Scroll-story page: fixed three.js canvas, scroll-keyed pose and explode, drag with inertia, idle turntable. Loads the split model and images from its own folder, else from `../preview/` (serve the repo root over HTTP; publish them next to it) |
 | `renders/` | Cycles renders (`*_rgba.png` intermediates are not tracked) |
 | `kit/` | Sources for the web kit that only live in the kit (README, Three.js example) |
 | `dist/` | Built kit and zip (not tracked; `pipeline/make_kit.py`) |
@@ -49,7 +49,7 @@ cd tests && npm install && node run.js
 ```
 
 Validates `SmartBottle.glb` and `preview/SmartBottle.gltf.json`, then checks the preview page under the artifact's
-strict CSP (680 and 390 px), the story page under the same CSP (1280, 680 and 390 px, plus reduced motion) and the kit
+strict CSP (680 and 390 px), the story page under the same CSP (1280, 680 and 390 px, plus reduced motion and the repo-root fallback) and the kit
 pages (1000 and 390 px). `--only=preview|story|kit` runs one group. CDN libraries are served from `tests/node_modules`,
 so no network is needed. `--shots` saves screenshots to `tests/out/`.
 

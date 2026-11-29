@@ -1,4 +1,60 @@
-# SmartBottle — STATUS (pass 9 + audits, updated 2026-11-28)
+# SmartBottle — STATUS (site build + pass 9 audits, updated 2026-11-29)
+
+## Site: "The Object Is the Interface" (SITE_PROMPT.md, all milestones M1–M6 in one pass)
+Built on the owner's instruction to execute the full prompt; the prompt's "stop for review after M1" was overridden by that instruction.
+Locks not loaded (no DECISIONS.md / DESIGN_SPEC.md); §10 of SITE_PROMPT.md is the proposed DESIGN_SPEC seed, not yet approved.
+
+### Assumptions taken for open decisions (§17), all reversible
+| § | Decision | Assumption used | Where to change |
+|---|---|---|---|
+| 17.1 | What the site converts to | Launch **waitlist email**; no endpoint configured, so the form is a labelled demo (JS: `PAIRED · DEMO · NOTHING WAS SENT`, no request; no-JS: disabled with a note) | `VITE_FORM_ENDPOINT` (site/.env.example), copy in site/src/state.ts + index.html |
+| 17.2 | Hosting | Static host (`site/dist`, relative paths). claude.ai artifact CSP split-file mode **not** built | site/vite.config.ts; §14.6 pattern in preview/ |
+| 17.3 | Product name | `SMART BOTTLE` placeholder (FAKE) | `BRAND` in site/src/copy.ts |
+| 17.4 | Capacity | No capacity anywhere (test 10 enforces) | — |
+| 17.5 | Liquid colours / ring | §9 proposed colours used; GLB ring emission 3.5 unchanged, site-side selective bloom on #17/#20 | site/src/copy.ts LIQUIDS; BLOOM_PARTS in main.ts |
+
+### Deviations from SITE_PROMPT.md (each with the reason)
+- **#18 is not in the bloom pass** (only #17/#20): bloom softened the screen text (STATUS #10/#12). The screen stays crisp at emissive 1.6.
+- **Lens #12 "eye" tracking is shown on the #17 light ring** (a bright arc that follows the pointer): #12 is enclosed in the lid when assembled (z 236–238 mm inside the lid body 226–246 mm), so it can't be seen.
+- **Projection threshold is 316 px, not 220 px**: the smallest OLED type is 54/1024 px (cap height 39 tex px), so 12 CSS px of cap height needs ≥ 316 px. Test 9 still checks the spec's ≥ 220 px rule.
+- **Reflections use three's RoomEnvironment, not env/studio_small_08_1k.hdr**: the HDR is 1.5 MB, half the hi-tier model budget. Same environment as kit/three_example.html.
+- **Textures are WebP, not KTX2**: `toktx` is not installed here and WebP is supported by GLTFLoader. Both tiers are under budget.
+- **Anatomy 3D label shows the part name only**; the number and SCAD function line go on the projection. The full set across the label and the screen stays within the 300-word copy budget.
+- **404 screen reads `EMPTY · NOTHING HERE · TWIST ↻ HOME`** instead of `0 mL…` (no volume figures anywhere).
+- Extra verbs beyond §13: JUMP, RESET, SOUND, ORBIT, ZOOM, HOVER_PART, TAP, POUR_TILT, PAIR_SUBMIT, WAKE (all still go through the one dispatch).
+- Lid flip/unscrew moves #12–#21; #9–#11 (neck ring, collar, O-ring) stay on the neck.
+
+### PROVEN
+- `cd site && npx tsc --noEmit -p .` → clean. `npx vite build` → JS 189,828 B gzip (budget 307,200), measured by site/scripts/sizes.mjs.
+- `bash pipeline/build_site_model.sh` → bottle.hi.glb 2,026,048 B, bottle.lo.glb 1,314,544 B (budgets 3 MB / 1.5 MB); 21 `P*` parts and the `Explode` clip present in both (script output). SmartBottle.glb untouched.
+- Vessel cavity measured from P8 by ray casts: body r 30.54 mm, neck r 25.62 mm, floor 25.50 mm. This matches the SCAD (ID 62 / 52 mm × 0.985 inset, floor 24 + 1.5 mm); `__sb.liquid()` reports `derived: true`.
+- `cd tests && node site.js --shots` → **88/88 checks passed** at 1440×900 and 390×844 (SwiftShader). They cover every §16 test, 1–12: 21 parts by name, 0 console errors, no scroll; dock charge 0→100 % then S1, screen non-empty, emissive 1.6; keyboard-only through all 8 detents with hash + history.back(); GRIP/SWEAT by single activation; `#/anatomy/18` target 0.3 mm from P18 with others at 0.15; wheel 3×120 + inertia = 3 detents; reduced motion tweens 0 ms and wobble 0; no-WebGL and JS-off fallback with 4 renders + form; LOST SIGNAL + restore keeps state; projection at HOME; DEMO DATA on every telemetry screen and no capacity; axe 0 serious/critical (mirror + fallback); sizes in budget. Also covered: 20 state cycles with stable geometries/textures/heap, IDLE thirst, 404, PAIR demo submit, and every screen line fitting at ≥ 54 px. Screenshots go to tests/out/site/ (not tracked).
+- Copy budget: `__sb.allCopy()` enumerates 77 screen variants + all labels = 282 words (≤ 300).
+
+### UNPROVEN
+- Real-device performance (§15): 60 fps desktop iGPU, ≥ 45 fps phone, ≤ 3.5 s interactive on Fast 4G, first silhouette ≤ 1 s, no long frames. Headless runs use SwiftShader, which is not evidence. The scene draw-call count in S1 is 29 (≤ 60) by `renderer.info`, but frame times are unmeasured on hardware.
+- iOS: DeviceOrientation permission prompt and liquid tilt, haptics (`navigator.vibrate` is absent on iOS Safari), and favicon updates in Safari.
+- Two-finger rotate and pinch on real touch screens (logic is in input.ts; no touch hardware here).
+- "First-time visitor understands within 5 seconds" (§0): needs people, not a headless browser.
+- Web Audio sound (generated; can't be heard in headless).
+- Context-loss recovery from a real GPU reset (the test uses WEBGL_lose_context).
+- The INSIDE dive's look in motion: headless frames are too slow to judge it, and the mid-dive frame (camera above the liquid surface) is flat light blue.
+- tests/run.js (preview + kit) was not re-run this pass: it needs dist/SmartBottle_web_kit from pipeline/make_kit.py, which is not built in this container. Nothing it covers was changed.
+
+### BLOCKED
+- None for this pass. KTX2 would need `toktx` (KTX-Software) on the build machine.
+
+### FAKE (labelled)
+- All telemetry, scan and liquid readings on the screen (`DEMO DATA` footer on every screen showing numbers; `CONCEPT · DEMO DATA` tag in every state).
+- Brand name `SMART BOTTLE` (placeholder).
+- PAIR result while no endpoint is set (`PAIRED · DEMO · NOTHING WAS SENT`).
+
+### Locks touched
+- None (locks not loaded). No change to SmartBottle.glb, cad/, pipeline/config.py or the GLB materials.
+
+### Next action
+- Owner: answer §17.1 (conversion target and form endpoint) and §17.2 (host), then put the build in front of 3–5 people for the 5-second test before more polish.
+
 
 ## Audit findings → fixes
 | # | Finding (how found) | Fix | Verified by |

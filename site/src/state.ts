@@ -340,47 +340,47 @@ export class Machine {
     const now = performance.now();
     const lvl = Math.round(this.w.liquid.level.x * 100);
     if (this.id === 'S0' || this.id === 'C7') return { id: 'off', label: '', off: true };
-    if (t - this.wakeAt >= 0 && t - this.wakeAt < 0.9) return { id: 'wake', label: 'POWER ON', hero: BRAND.split(' ')[0], rows: [[BRAND.split(' ').slice(1).join(' '), '']], arc: Math.min(1, (t - this.wakeAt) / 0.9) };
+    if (t - this.wakeAt >= 0 && t - this.wakeAt < 0.9) return { id: 'wake', label: 'POWER ON', arc: Math.min(1, (t - this.wakeAt) / 0.9) };
     if (this.away && now - this.away.backAt < 3000) {
       const s = this.away.gone / 1000; const gone = s < 60 ? `${Math.round(s)} S` : `${Math.round(s / 60)} MIN`;
-      return { id: 'away', label: 'WELCOME BACK', hero: `${v.temp}°F`, rows: [[`GONE ${gone}`, '']], foot: ['COOLING DOWN'], demo: true, arc: lvl / 100 };
+      return { id: 'away', label: 'WELCOME BACK', hero: `${v.temp}°F`, rows: [[`GONE ${gone}`, '']], demo: true, arc: lvl / 100 };
     }
-    if (this.thirsty && this.id !== 'C6') return { id: 'thirst', label: 'THIRSTY', hero: FIXED.hydrate, rows: [['LEVEL', `${lvl}%`], ['SWEAT RATE', `${Math.round(this.tel.pointerSpeed)} px/s`]], foot: ['ANY KEY REFILLS'], demo: true, arc: lvl / 100 };
+    if (this.thirsty && this.id !== 'C6') return { id: 'thirst', label: FIXED.hydrate, hero: `${lvl}%`, rows: [['SWEAT RATE', `${Math.round(this.tel.pointerSpeed)} px/s`]], foot: ['ANY KEY REFILLS'], demo: true, arc: lvl / 100 };
     const back = FIXED.back;
     switch (this.id) {
       case 'S1': {
         if (this.detent === 0) return { id: 'home', label: 'LIVE TELEMETRY', hero: `${v.temp}°F`, rows: [['ENERGY', `${v.kj} kJ`], ['Na+', `${fmtInt(v.na)} mg/L`], ['GUT LOAD', `${v.gut}% CLEAR`], ['64oz GOAL', `${v.goal}%`]], foot: [FIXED.twist], demo: true, arc: v.goal / 100 };
         const c = CHAPTERS[this.detent];
-        return { id: 'preview-' + c.id, label: `0${this.detent + 1} / 08`, hero: c.name, rows: [[c.hint, '']], foot: [FIXED.enter], arc: (this.detent + 1) / 8 };
+        return { id: 'preview-' + c.id, label: FIXED.twist, hero: c.name, rows: [[c.hint, '']], foot: [FIXED.enter], arc: (this.detent + 1) / 8 };
       }
       case 'C1': case 'C2': {
         const grip = this.id === 'C1';
         if (this.hold) {
           const p = Math.min((now - this.hold.start) / this.hold.dur, 1);
-          return grip ? { id: 'grip-scan', label: 'SCANNING', hero: `${Math.round(v.cns * p)}`, unit: '%', rows: [['GRIP CNS', '']], demo: true, arc: p }
-            : { id: 'sweat-scan', label: 'READING', hero: fmtInt(Math.round(1140 * p)), unit: 'mg/L', rows: [['SWEAT Na+', '']], demo: true, arc: p };
+          return grip ? { id: 'grip-scan', label: 'GRIP CNS', hero: `${Math.round(v.cns * p)}`, unit: '%', demo: true, arc: p }
+            : { id: 'sweat-scan', label: 'SWEAT Na+', hero: fmtInt(Math.round(1140 * p)), unit: 'mg/L', demo: true, arc: p };
         }
-        if (this.holdResult?.kind === 'abort' && now - this.holdResult.at < 1800) return { id: 'abort', label: grip ? 'GRIP' : 'SWEAT', hero: FIXED.hold, rows: [['RELEASED EARLY', '']], foot: ['TRY AGAIN'] };
+        if (this.holdResult?.kind === 'abort' && now - this.holdResult.at < 1800) return { id: 'abort', label: grip ? 'GRIP' : 'SWEAT', hero: FIXED.hold };
         if (grip && this.holdDone.grip) return { id: 'cns', label: 'CNS READINESS', hero: `GRIP CNS ${v.cns}`, unit: '%', rows: [['HRV:', `${v.hrv} ms`], ['SpO2:', `${v.spo2}%`]], foot: [back], demo: true, arc: v.cns / 100 };
-        if (!grip && this.holdDone.sweat) return { id: 'sweat', label: 'SWEAT', hero: fmtInt(v.na), unit: 'mg/L', rows: [['SWEAT Na+:', `${fmtInt(v.na)} mg/L`]], foot: [back], demo: true, arc: 0.62 };
-        return grip ? { id: 'grip', label: 'GRIP', hero: 'HOLD', rows: [['BOTH STRIPS', ''], ['2 SECONDS', '']], foot: ['SPACE · HOLD', back] }
-          : { id: 'sweat-idle', label: 'SWEAT', hero: 'PRESS', rows: [['THUMB PAD', ''], ['1.5 SECONDS', '']], foot: ['SPACE · HOLD', back] };
+        if (!grip && this.holdDone.sweat) return { id: 'sweat', label: 'SWEAT Na+', hero: fmtInt(v.na), unit: 'mg/L', foot: [back], demo: true, arc: 0.62 };
+        return grip ? { id: 'grip', label: 'GRIP', hero: 'HOLD', rows: [['BOTH STRIPS', ''], ['2 SECONDS', '']], foot: [back] }
+          : { id: 'sweat-idle', label: 'SWEAT', hero: 'HOLD', rows: [['THUMB PAD', ''], ['1.5 SECONDS', '']], foot: [back] };
       }
       case 'C3': {
         const k = this.pourState.kind; const since = t - this.pourState.at;
         if (k !== 'empty' && since < 1.2) return { id: 'reading', label: 'READING', hero: LIQUIDS[k].name, rows: [['SPECTROMETER', '']], arc: since / 1.2 };
-        if (k === 'water') return { id: 'water', label: 'WATER', hero: 'PURE', rows: [['TDS:', '42 ppm'], ['TEMP:', `${v.temp}°F`]], foot: ['TILT ↓ TO EMPTY'], demo: true, arc: lvl / 100 };
-        if (k === 'electrolyte') return { id: 'electrolyte', label: 'ELECTROLYTE', hero: 'Na+ 460', unit: 'mg/L', rows: [['K+:', '200 mg/L'], ['Mg:', '60 mg/L']], foot: ['TILT ↓ TO EMPTY'], demo: true, arc: lvl / 100 };
+        if (k === 'water') return { id: 'water', label: 'WATER', hero: 'PURE', rows: [['TDS:', '42 ppm']], foot: ['TILT ↓ TO EMPTY'], demo: true, arc: lvl / 100 };
+        if (k === 'electrolyte') return { id: 'electrolyte', label: 'ELECTROLYTE', hero: 'Na+ 460', unit: 'mg/L', rows: [['K+:', '200 mg/L']], foot: ['TILT ↓ TO EMPTY'], demo: true, arc: lvl / 100 };
         if (k === 'protein') return { id: 'protein', label: 'RECOVERY WINDOW', hero: `PROTEIN ${v.protein}`, unit: 'g', rows: [['LEU:', `${v.leu}g`], ['MPS:', 'HIT']], foot: ['TILT ↓ TO EMPTY'], demo: true, arc: lvl / 100 };
-        return { id: 'pour', label: 'POUR', hero: 'FILL ME', rows: [['DRAG A LIQUID IN', ''], ['OR PRESS 1 · 2 · 3', '']], foot: [back] };
+        return { id: 'pour', label: 'POUR', hero: 'FILL ME', rows: [['DRAG A LIQUID IN', '']], foot: [back] };
       }
       case 'C4': {
         const n = this.hover || this.part;
-        if (n === 13 && this.part === 13) return { id: 'colophon', label: 'COLOPHON', hero: '#13 LID PCB', rows: [['OPENSCAD · BLENDER', ''], ['THREE.JS 0.160', ''], ['SET IN INTER', '']], foot: [back] };
-        if (n) return { id: 'part-' + n, label: `PART #${n}`, hero: PARTS[n][0], rows: [[PARTS[n][1].toUpperCase(), '']], foot: [this.part === n ? back : FIXED.enter], arc: n / 21 };
+        if (n === 13 && this.part === 13) return { id: 'colophon', label: 'COLOPHON', hero: '#13', rows: [['OPENSCAD · BLENDER', ''], ['THREE.JS · INTER', '']], foot: [back] };
+        if (n) return { id: 'part-' + n, label: PARTS[n][0], hero: `#${n}`, rows: [[PARTS[n][1], '']], foot: [this.part === n ? back : FIXED.enter], arc: n / 21 };
         return { id: 'anatomy', label: 'ANATOMY', hero: '21 PARTS', rows: [['DRAG ↕ TO EXPLODE', ''], ['TAP A PART', '']], foot: [back] };
       }
-      case 'C5': return { id: 'inside', label: 'INSIDE', hero: 'SUBMERGED', rows: [['ESC ← SURFACE', '']], required: false };
+      case 'C5': return { id: 'inside', label: 'INSIDE', hero: 'SUBMERGED', required: false };
       case 'C6': {
         if (this.pair === 'sending') return { id: 'pairing', label: 'PAIR', hero: 'PAIRING', rows: [], arc: 0.5 };
         if (this.pair === 'sent') return { id: 'paired', label: FIXED.paired, hero: 'ON THE LIST', rows: [['ONE EMAIL AT LAUNCH', '']], foot: [back], arc: 1, arcColor: '#00FFB0' };

@@ -10,38 +10,39 @@ export interface ChapterCopy { id: ChapterId; name: string; hint: string; title:
 
 /** Dial order = octagon facet order (§4). */
 export const CHAPTERS: ChapterCopy[] = [
-  { id: 'home', name: 'HOME', hint: 'TWIST TO EXPLORE', title: 'Home' },
-  { id: 'grip', name: 'GRIP', hint: 'HOLD BOTH STRIPS', title: 'Grip' },
-  { id: 'sweat', name: 'SWEAT', hint: 'PRESS THE THUMB PAD', title: 'Sweat' },
-  { id: 'pour', name: 'POUR', hint: 'FILL IT, READ IT', title: 'Pour' },
-  { id: 'anatomy', name: 'ANATOMY', hint: '21 PARTS, APART', title: 'Anatomy' },
+  // hints reuse each chapter's own screen strings, so the preview adds no new copy
+  { id: 'home', name: 'HOME', hint: 'TWIST ↻', title: 'Home' },
+  { id: 'grip', name: 'GRIP', hint: 'BOTH STRIPS', title: 'Grip' },
+  { id: 'sweat', name: 'SWEAT', hint: 'THUMB PAD', title: 'Sweat' },
+  { id: 'pour', name: 'POUR', hint: 'FILL ME', title: 'Pour' },
+  { id: 'anatomy', name: 'ANATOMY', hint: '21 PARTS', title: 'Anatomy' },
   { id: 'inside', name: 'INSIDE', hint: 'DIVE IN', title: 'Inside' },
-  { id: 'pair', name: 'PAIR', hint: 'JOIN THE WAITLIST', title: 'Pair' },
+  { id: 'pair', name: 'PAIR', hint: 'WAITLIST', title: 'Pair' },
   { id: 'off', name: 'OFF', hint: 'POWER DOWN', title: 'Off' },
 ];
 
 /** Part labels: GLB names + one line of function from the cad/SmartBottle.scad section comments. */
 export const PARTS: Record<number, [string, string]> = {
   1: ['DOCK', 'Charging dock'],
-  2: ['LSR BASE', 'Overmolded silicone bumper'],
-  3: ['QI2 COIL', 'Wireless charging, NFC ring'],
-  4: ['SPECTROMETER', 'Internal liquid spectrometer'],
-  5: ['OUTER SHELL', 'Hollow faceted chassis'],
-  6: ['BIA STRIPS', 'Exterior electrode strips'],
-  7: ['SWEAT PAD', 'Thumb sweat sensor pad'],
+  2: ['LSR BASE', 'Silicone bumper'],
+  3: ['QI2 COIL', 'Wireless charging'],
+  4: ['SPECTROMETER', 'Reads the liquid'],
+  5: ['OUTER SHELL', 'Faceted chassis'],
+  6: ['BIA STRIPS', 'Electrode strips'],
+  7: ['SWEAT PAD', 'Thumb sensor'],
   8: ['INNER VESSEL', 'Single-wall vessel'],
-  9: ['NECK RING', 'Steel neck ring'],
-  10: ['SEAL COLLAR', 'Collar, visual threads'],
+  9: ['NECK RING', 'Steel ring'],
+  10: ['SEAL COLLAR', 'Visual threads'],
   11: ['O-RING', 'Collar seal'],
-  12: ['SENSOR LENS', 'Lid optical sensor'],
+  12: ['SENSOR LENS', 'Optical sensor'],
   13: ['LID PCB', 'Lid electronics'],
   14: ['LID BODY', 'Lid housing'],
   15: ['FLIP BUTTON', 'Front latch'],
   16: ['BUTTON ACCENT', 'Latch accent'],
   17: ['LID LIGHT RING', 'Light blade'],
-  18: ['DISPLAY MODULE', 'AMOLED cap screen'],
+  18: ['DISPLAY MODULE', 'AMOLED screen'],
   19: ['DISPLAY GLASS', 'Cover glass'],
-  20: ['DISPLAY LIGHT RING', 'Upper light blade'],
+  20: ['DISPLAY LIGHT RING', 'Upper blade'],
   21: ['KNURL RING', 'Twist ring'],
 };
 
@@ -53,7 +54,7 @@ export const LIQUIDS = {
 export type LiquidId = keyof typeof LIQUIDS;
 
 /** Three lines floating in the liquid (C5 INSIDE). */
-export const INSIDE_LINES = ['A SPECTROMETER READS WHAT YOU POUR', 'SENSORS IN THE LID AND GRIP', 'CONCEPT · NOT A MEDICAL DEVICE'];
+export const INSIDE_LINES = ['THE BASE READS THE LIQUID', 'SENSORS IN LID AND GRIP', 'CONCEPT · NOT A MEDICAL DEVICE'];
 
 export const FIXED = {
   demo: 'DEMO DATA',
@@ -63,6 +64,7 @@ export const FIXED = {
   twist: 'TWIST ↻',
   hold: 'HOLD STEADY',
   hydrate: 'HYDRATE?',
+  surface: 'ESC TO SURFACE',
   lost: 'SIGNAL LOST — TAP TO RECONNECT',
   empty: 'NOTHING HERE',
   paired: 'PAIRED',

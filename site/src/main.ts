@@ -358,7 +358,7 @@ async function boot() {
     const pl = hud.label('part');
     const n = machine.id === 'C4' ? machine.hover || machine.part : 0;
     if (n) {
-      pl.set([{ t: `#${n} ${PARTS[n][0]}`, color: '#00E5FF', track: 0.06 }, { t: PARTS[n][1] }]);
+      pl.set([{ t: PARTS[n][0], color: '#00E5FF', track: 0.06 }]);   // number + function are on the projection
       const p = hud.project(bottle.partCenter(n), rig.cam);
       const top = rig.portrait && hud.holoOpacity > 0.5 ? hud.rect.y + hud.rect.d + 24 : 24;   // never under the projection
       if (p) pl.place(Math.max(12, Math.min(p.x + 40, W - pl.cssW - 12)), Math.max(top, Math.min(p.y, H - 60)), W, H, 'left');
@@ -381,7 +381,7 @@ async function boot() {
       if (p) l.place(Math.max(l.cssW / 2 + 8, Math.min(p.x, W - l.cssW / 2 - 8)), p.y, W, H, 'center');
       l.goal = machine.id === 'C5' && rig.diveP > 0.9 && !!p ? 1 : 0;
     });
-    const hint = hud.label('inside-hint'); hint.set([{ t: 'PRESS ESC TO SURFACE', color: '#00E5FF', track: 0.08 }], 'center');
+    const hint = hud.label('inside-hint'); hint.set([{ t: FIXED.surface, color: '#00E5FF', track: 0.08 }], 'center');
     hint.place(W / 2, H - 64, W, H, 'center'); hint.goal = machine.id === 'C5' && rig.diveP > 0.9 ? 1 : 0;
   }
 
@@ -416,6 +416,26 @@ async function boot() {
       setIdle: (ms: number) => { machine.lastInput = performance.now() - ms; },
       loadP: () => machine.loadProgress,
       mem: () => ({ heap: (performance as any).memory?.usedJSHeapSize ?? 0, ...renderer.info.memory }),
+      /** Every screen variant the machine can draw + every HUD label string: the §2.4 word budget is counted on this. */
+      allCopy: () => {
+        const m = machine as any; const keep = { id: m.id, dial: m.dial, hold: m.hold, holdResult: m.holdResult, holdDone: { ...m.holdDone }, pourState: m.pourState, pair: m.pair, thirsty: m.thirsty, away: m.away, hover: m.hover, part: m.part, wakeAt: m.wakeAt };
+        const t = clock.elapsedTime, now = performance.now(); const out: any[] = [];
+        const reset = () => { Object.assign(m, { hold: null, holdResult: null, holdDone: { grip: false, sweat: false }, pourState: { kind: 'empty', at: -10 }, pair: 'idle', thirsty: false, away: null, hover: 0, part: 0, wakeAt: -10 }); };
+        const grab = (id: string, set: () => void = () => {}) => { reset(); m.id = id; set(); out.push(machine.screen(t)); };
+        for (let d = 0; d < 8; d++) grab('S1', () => { m.dial = d; });
+        for (const id of ['C1', 'C2']) { grab(id); grab(id, () => { m.hold = { part: id === 'C1' ? 'strips' : 'pad', start: now - 500, dur: 2000, auto: true }; }); grab(id, () => { m.holdResult = { kind: 'abort', at: now }; }); grab(id, () => { m.holdDone = { grip: true, sweat: true }; }); }
+        for (const k of ['empty', 'water', 'electrolyte', 'protein']) { grab('C3', () => { m.pourState = { kind: k, at: -10 }; }); grab('C3', () => { m.pourState = { kind: k, at: t }; }); }
+        grab('C4'); for (let n = 1; n <= 21; n++) { grab('C4', () => { m.hover = n; }); grab('C4', () => { m.hover = n; m.part = n; }); }
+        for (const p of ['idle', 'sending', 'sent', 'demo', 'error']) grab('C6', () => { m.pair = p; });
+        grab('C5'); grab('E404'); grab('S1', () => { m.wakeAt = t; }); grab('S1', () => { m.thirsty = true; }); grab('S1', () => { m.away = { hiddenAt: 0, backAt: now, gone: 120000 }; });
+        Object.assign(m, keep);
+        const strings = new Set<string>();
+        for (const s of out) for (const x of [s.label, s.hero && s.unit ? `${s.hero} ${s.unit}` : s.hero, ...(s.rows ?? []).map((r: string[]) => r.filter(Boolean).join(' ')), ...(s.foot ?? []), s.demo ? FIXED.demo : '']) if (x) strings.add(x);
+        for (let n = 1; n <= 21; n++) strings.add(PARTS[n][0]);
+        for (const L of Object.values(LIQUIDS)) strings.add(`${L.key}  ${L.name}`);
+        INSIDE_LINES.forEach((l) => strings.add(l)); strings.add(FIXED.concept); strings.add(FIXED.surface);
+        return { screens: out.length, strings: [...strings] };
+      },
       labelText: () => [...hud.labels.values()].filter((l) => l.opacity > 0.5).map((l) => (l as any).key as string),
     };
   }

@@ -2,7 +2,7 @@
 // Without it: the address is kept in this browser (localStorage) and the visitor sees the confirmation.
 // The build prints a warning when no endpoint is set, because those addresses never reach the owner.
 const ENDPOINT: string = (import.meta.env.WAITLIST_ENDPOINT as string | undefined) || '';
-const OK = 'You’re on the early-access list.';
+const OK = 'You’re on the list.';
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 export function initForm() {
@@ -32,7 +32,7 @@ export function initForm() {
       }
       wrap.classList.add('done'); say(OK, 'ok');
     } catch {
-      say('Couldn’t reserve right now. Try again in a moment.', 'err');
+      say('That didn’t go through. Try again.', 'err');
     } finally { button.disabled = false; }
   });
 }

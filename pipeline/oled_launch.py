@@ -74,7 +74,7 @@ def screen(path, header, center, line1, line2, footer):
 
 out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "ui")
 os.makedirs(out, exist_ok=True)
-screen(f"{out}/oled_01_telemetry.png", "LIVE TELEMETRY", "39°F | -14.2 kJ", "SWEAT Na+: 1,140 mg/L", "GUT LOAD: 78% CLEAR", "64oz GOAL · 45%")
-screen(f"{out}/oled_02_fueling.png", "INTRA-WORKOUT", "65g CARBS", "RATIO (G:F): 2:1", "265 mOsm · HYPOTONIC", "ABSORPTION: 19 mL/min")
-screen(f"{out}/oled_03_recovery.png", "RECOVERY & CNS", "34g PROTEIN", "LEUCINE: 3.2g · MPS HIT", "CNS 96% · HRV 74 ms", "NSF BATCH VERIFIED")
+screen(f"{out}/oled_01_telemetry.png", "LIVE TELEMETRY", "39°F | -14.2 kJ", "SWEAT Na+: 1,140 mg/L", "EST. GUT LOAD: 78%", "64oz GOAL · 45%")
+screen(f"{out}/oled_02_fueling.png", "INTRA-WORKOUT", "65g CARBS", "RATIO (G:F): 2:1", "265 mOsm · HYPOTONIC", "EST. EMPTYING: 19 mL/min")
+screen(f"{out}/oled_03_recovery.png", "RECOVERY & CNS", "34g PROTEIN", "LEUCINE: 3.2g · MPS HIT", "CNS 96% · HRV 74 ms", "BATCH: NSF #8492-A")
 print("tnum:", "on" if RAQM else "off (no libraqm)", "->", out)

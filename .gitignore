@@ -9,3 +9,10 @@ node_modules/
 __pycache__/
 *.pyc
 build/
+# site build outputs (rebuild: cd site && npm run models && npm run build)
+site/dist/
+site/dist-artifact/
+site/public/models/
+tests/out/
+site/public/img/
+site/.env

@@ -12,6 +12,7 @@ Blender Cycles showcase renders, and a downloadable web kit.
 | `assets/tex/` | ambientCG 2K maps (Color, NormalGL, Roughness, Metalness) used by the GLB |
 | `ui/` | The three 2048 × 2048 OLED screen textures (demo telemetry) |
 | `SmartBottle.glb` | The web model: 21 parts, 22 materials, 33 textures, `Explode` clip 0 → 2 s |
+| `site/` | The WebGL website where the bottle is the whole interface (spec: `SITE_PROMPT.md`, run/deploy: `site/README.md`) |
 | `preview/` | The claude.ai artifact page; the model is split into `.gltf.json` + `.buf.wasm` + `tex/` for the artifact's CSP |
 | `renders/` | Cycles renders (`*_rgba.png` intermediates are not tracked) |
 | `kit/` | Sources for the web kit that only live in the kit (README, Three.js example) |
@@ -48,7 +49,8 @@ cd tests && npm install && node run.js
 ```
 
 Validates `SmartBottle.glb` and `preview/SmartBottle.gltf.json`, then checks the preview page under the artifact's
-strict CSP (680 and 390 px) and the kit pages (1000 and 390 px). CDN libraries are served from `tests/node_modules`,
+strict CSP (680 and 390 px) and the kit pages (1000 and 390 px). `node site.js` runs the website's acceptance tests
+(SITE_PROMPT §16) against `site/dist` (build it first: `cd site && npm install && npm run build`). CDN libraries are served from `tests/node_modules`,
 so no network is needed. `--shots` saves screenshots to `tests/out/`.
 
 ## Status

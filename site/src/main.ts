@@ -1,18 +1,18 @@
 // Boot, quality tiers, the dock-charge loader (S0), selective bloom, and the frame loop (SITE_PROMPT §5 S0, §13).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { blobFreeImages } from './gltfImages';
 import { Bottle } from './bottle';
 import { Rig } from './rig';
 import { Oled } from './oled';
 import { Hud } from './hud';
-import { Machine, parseHash, type Verb, type World } from './state';
+import { Machine, parseHash, type Verb, type World, PLAIN_HASH } from './state';
 import { Input } from './input';
 import { Chrome } from './chrome';
 import { Sound } from './audio';
@@ -187,7 +187,12 @@ async function boot() {
   });
   const pointerAt = new THREE.Vector2(); let hasPointer = false;
   const rotUv = (uv: THREE.Vector2) => { const t = oled.tex; const v = new THREE.Vector3(uv.x, uv.y, 1).applyMatrix3(t.matrix); return new THREE.Vector2(v.x, v.y); };
-  addEventListener('popstate', () => { if (ready) machine.go(parseHash(location.hash)); });
+  addEventListener('popstate', () => {
+    if (!ready) return;
+    const r = parseHash(location.hash);
+    if (PLAIN_HASH && r.id === 'E404') return;   // artifact host: its own #names (e.g. #sidebar) are not routes
+    machine.go(r);
+  });
   // keyboard path into the conversion: focusing the email field opens PAIR
   form.querySelector('input')?.addEventListener('focus', () => { if (ready && machine.id !== 'C6') machine.ensure('C6'); });
   form.addEventListener('submit', (e) => {
@@ -215,13 +220,15 @@ async function boot() {
   const T = TIERS[tier];
   let byteP = 0;
   machine.pendingRoute = parseHash(location.hash);
+  if (PLAIN_HASH && machine.pendingRoute.id === 'E404') machine.pendingRoute = { id: 'S1' };
   rig.setPose(machine.pose(), { instant: true });
   const clock = new THREE.Clock();
   renderer.setAnimationLoop(frame);
   const fontsP = Oled.fonts().catch(() => {});
   let gltf;
   try {
-    const url = `models/bottle.${T.tex}.glb`;
+    // the artifact host serves no .glb, so that build ships the same bytes as .glb.wasm (the loader only reads bytes)
+    const url = `models/bottle.${T.tex}.glb${import.meta.env.MODE === 'artifact' ? '.wasm' : ''}`;
     let expected = 0;
     try { const m = await (await fetch('models/manifest.json')).json(); expected = m[T.tex] ?? 0; } catch { /* no manifest: use content-length */ }
     const res = await fetch(url);
@@ -231,7 +238,12 @@ async function boot() {
     for (;;) { const { done, value } = await reader.read(); if (done) break; chunks.push(value); got += value.length; byteP = Math.min(got / total, 1); }
     const buf = new Uint8Array(got); let o = 0; for (const c of chunks) { buf.set(c, o); o += c.length; }
     byteP = 1;
-    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+    const loader = blobFreeImages(new GLTFLoader());
+    // meshopt needs WASM; load the decoder only when the file uses it (the artifact tier ships without it)
+    const jsonLen = new DataView(buf.buffer).getUint32(12, true);
+    if (new TextDecoder().decode(buf.subarray(20, 20 + jsonLen)).includes('EXT_meshopt_compression')) {
+      loader.setMeshoptDecoder((await import('three/examples/jsm/libs/meshopt_decoder.module.js')).MeshoptDecoder);
+    }
     gltf = await loader.parseAsync(buf.buffer, './models/');
   } catch (err) {
     console.warn('model load failed', err);

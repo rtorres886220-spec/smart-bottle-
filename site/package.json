@@ -8,7 +8,8 @@
     "models": "bash ../pipeline/build_site_model.sh",
     "dev": "vite",
     "build": "test -f public/models/bottle.hi.glb || npm run models; tsc --noEmit && vite build && node scripts/sizes.mjs",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "artifact": "tsc --noEmit && vite build --mode artifact --outDir dist-artifact && node scripts/build_models.mjs --no-meshopt ../SmartBottle.glb dist-artifact/models && node scripts/artifact.mjs"
   },
   "dependencies": {
     "three": "0.160.0",

@@ -8,7 +8,7 @@ Locks not loaded (no DECISIONS.md / DESIGN_SPEC.md); §10 of SITE_PROMPT.md is t
 | § | Decision | Assumption used | Where to change |
 |---|---|---|---|
 | 17.1 | What the site converts to | Launch **waitlist email**; no endpoint configured, so the form is a labelled demo (JS: `PAIRED · DEMO · NOTHING WAS SENT`, no request; no-JS: disabled with a note) | `VITE_FORM_ENDPOINT` (site/.env.example), copy in site/src/state.ts + index.html |
-| 17.2 | Hosting | Static host (`site/dist`, relative paths). claude.ai artifact CSP split-file mode **not** built | site/vite.config.ts; §14.6 pattern in preview/ |
+| 17.2 | Hosting | Both: static host (`site/dist`, relative paths) and a claude.ai artifact build (`npm run artifact` → `site/dist-artifact`), published privately at https://claude.ai/artifact/VRS41WM7HysiXzVZcfqaDs (v1, version id 1795928331-f5f4) | site/README.md "claude.ai artifact"; site/scripts/artifact.mjs |
 | 17.3 | Product name | `SMART BOTTLE` placeholder (FAKE) | `BRAND` in site/src/copy.ts |
 | 17.4 | Capacity | No capacity anywhere (test 10 enforces) | — |
 | 17.5 | Liquid colours / ring | §9 proposed colours used; GLB ring emission 3.5 unchanged, site-side selective bloom on #17/#20 | site/src/copy.ts LIQUIDS; BLOOM_PARTS in main.ts |
@@ -30,6 +30,7 @@ Locks not loaded (no DECISIONS.md / DESIGN_SPEC.md); §10 of SITE_PROMPT.md is t
 - Vessel cavity measured from P8 by ray casts: body r 30.54 mm, neck r 25.62 mm, floor 25.50 mm. This matches the SCAD (ID 62 / 52 mm × 0.985 inset, floor 24 + 1.5 mm); `__sb.liquid()` reports `derived: true`.
 - `cd tests && node site.js --shots` → **88/88 checks passed** at 1440×900 and 390×844 (SwiftShader). They cover every §16 test, 1–12: 21 parts by name, 0 console errors, no scroll; dock charge 0→100 % then S1, screen non-empty, emissive 1.6; keyboard-only through all 8 detents with hash + history.back(); GRIP/SWEAT by single activation; `#/anatomy/18` target 0.3 mm from P18 with others at 0.15; wheel 3×120 + inertia = 3 detents; reduced motion tweens 0 ms and wobble 0; no-WebGL and JS-off fallback with 4 renders + form; LOST SIGNAL + restore keeps state; projection at HOME; DEMO DATA on every telemetry screen and no capacity; axe 0 serious/critical (mirror + fallback); sizes in budget. Also covered: 20 state cycles with stable geometries/textures/heap, IDLE thirst, 404, PAIR demo submit, and every screen line fitting at ≥ 54 px. Screenshots go to tests/out/site/ (not tracked).
 - Copy budget: `__sb.allCopy()` enumerates 77 screen variants + all labels = 282 words (≤ 300).
+- Artifact build: `cd site && npm run artifact && cd ../tests && node site_artifact.js` → **26/26 checks passed** at 1440×900 and 390×844. The page is wrapped in the host skeleton under a strict CSP: no `wasm-unsafe-eval`, fonts only as `data:`, `connect-src 'self'`. Checked: WebGL mode, Inter loaded from inlined faces, lang=en, 0 CSP violations, 0 console errors, no overflow, `#grip` written on Enter, the host's `#sidebar` ignored, history.back() → home, deep link `#anatomy-18` → C4. Before the `createImageBitmap` fix, the same run showed 64 `connect-src blob:` violations (every GLB texture refused). The host refused `.glb` on publish ("type artifacts don't serve") and accepted `.glb.wasm`.
 
 ### UNPROVEN
 - Real-device performance (§15): 60 fps desktop iGPU, ≥ 45 fps phone, ≤ 3.5 s interactive on Fast 4G, first silhouette ≤ 1 s, no long frames. Headless runs use SwiftShader, which is not evidence. The scene draw-call count in S1 is 29 (≤ 60) by `renderer.info`, but frame times are unmeasured on hardware.
@@ -39,6 +40,8 @@ Locks not loaded (no DECISIONS.md / DESIGN_SPEC.md); §10 of SITE_PROMPT.md is t
 - Web Audio sound (generated; can't be heard in headless).
 - Context-loss recovery from a real GPU reset (the test uses WEBGL_lose_context).
 - The INSIDE dive's look in motion: headless frames are too slow to judge it, and the mid-dive frame (camera above the liquid surface) is flat light blue.
+- The live artifact on claude.ai: I can't open it from this container. The local check uses a CSP at least as strict as the host's rules as documented; the host's exact header was not read.
+- Artifact model sizes are over the §15 budgets: hi 4,399,700 B (3 MB) and lo 3,688,276 B (1.5 MB), because meshopt needs WASM. Load time on phones over the artifact host is unmeasured. KHR_mesh_quantization (no WASM) could roughly halve the geometry, but it is untried here.
 - tests/run.js (preview + kit) was not re-run this pass: it needs dist/SmartBottle_web_kit from pipeline/make_kit.py, which is not built in this container. Nothing it covers was changed.
 
 ### BLOCKED
@@ -53,7 +56,7 @@ Locks not loaded (no DECISIONS.md / DESIGN_SPEC.md); §10 of SITE_PROMPT.md is t
 - None (locks not loaded). No change to SmartBottle.glb, cad/, pipeline/config.py or the GLB materials.
 
 ### Next action
-- Owner: answer §17.1 (conversion target and form endpoint) and §17.2 (host), then put the build in front of 3–5 people for the 5-second test before more polish.
+- Owner: open the artifact link on a real laptop and phone (load time, frame rate, twist). Then answer §17.1 (conversion target and form endpoint). Then put the build in front of 3–5 people for the 5-second test before more polish. An artifact can't post a form anywhere, so real signups need the static host.
 
 
 ## Audit findings → fixes

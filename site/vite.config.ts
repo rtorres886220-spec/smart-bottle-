@@ -8,7 +8,8 @@ export default defineConfig(({ mode }) => {
   return {
     base: './',
     server: { fs: { allow: [path.resolve(__dirname, '..')] } },
-    build: { target: 'es2022', assetsInlineLimit: 0, chunkSizeWarningLimit: 900, reportCompressedSize: true },
+    // artifact mode inlines the woff2 faces (≤ 28 KB each): that host may refuse font files that are not data: URIs
+    build: { target: 'es2022', assetsInlineLimit: mode === 'artifact' ? 28000 : 0, chunkSizeWarningLimit: 900, reportCompressedSize: true },
     plugins: [{
       name: 'pair-endpoint',
       // No endpoint configured = demo form: nothing is sent; the no-JS form is disabled instead of posting nowhere.

@@ -24,15 +24,20 @@ export type Verb =
 export const DETENT_STATE: StateId[] = ['S1', 'C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7'];
 const PATHS: Record<string, StateId> = { '/': 'S1', '/grip': 'C1', '/sweat': 'C2', '/pour': 'C3', '/anatomy': 'C4', '/inside': 'C5', '/pair': 'C6', '/off': 'C7' };
 
+/** claude.ai artifact hosting passes only a plain `#name` between the link and the page, so that build writes
+ *  `#grip` / `#anatomy-18` instead of `#/grip` / `#/anatomy/18`. Both forms are always read. */
+export const PLAIN_HASH = import.meta.env.MODE === 'artifact';
 export function parseHash(hash: string): Route {
-  const h = hash.replace(/^#/, '') || '/';
+  let h = hash.replace(/^#/, '');
+  if (!h.startsWith('/')) h = '/' + (h === 'home' ? '' : h.replace(/^anatomy-(\d{1,2})$/, 'anatomy/$1'));
   const m = h.match(/^\/anatomy\/(\d{1,2})$/);
   if (m && PARTS[+m[1]]) return { id: 'C4', part: +m[1] };
   return { id: PATHS[h] ?? 'E404' };
 }
 export function hashOf(r: Route) {
-  if (r.id === 'C4' && r.part) return `#/anatomy/${r.part}`;
-  const p = Object.entries(PATHS).find(([, id]) => id === r.id); return '#' + (p ? p[0] : '/');
+  if (r.id === 'C4' && r.part) return PLAIN_HASH ? `#anatomy-${r.part}` : `#/anatomy/${r.part}`;
+  const p = Object.entries(PATHS).find(([, id]) => id === r.id); const path = p ? p[0] : '/';
+  return PLAIN_HASH ? '#' + (path === '/' ? 'home' : path.slice(1)) : '#' + path;
 }
 const chapterOf = (id: StateId): ChapterId | null => { const d = DETENT_STATE.indexOf(id); return d >= 0 ? CHAPTERS[d].id : null; };
 const mod = (a: number, n: number) => ((a % n) + n) % n;

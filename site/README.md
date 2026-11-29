@@ -25,8 +25,24 @@ Conversion endpoint (owner decision, SITE_PROMPT §17.1): set `VITE_FORM_ENDPOIN
 accepts a POST with an `email` field) and rebuild. While it is empty, the PAIR form is a **demo**: with JavaScript it
 shows `PAIRED · DEMO · NOTHING WAS SENT` and makes no request; without JavaScript the form is disabled and labelled.
 
-claude.ai artifact hosting (§17.2 option B) is **not** wired: it needs the split-file pattern from `preview/`
-(§14.6). The default target is a static host.
+### claude.ai artifact (§17.2 option B)
+
+```bash
+npm run artifact        # dist-artifact/: the same site, shaped for the artifact host
+cd ../tests && node site_artifact.js   # serves it the way that host does (skeleton wrap + strict CSP) and checks it
+```
+
+The host differs from a static host in five ways, and the artifact build handles each:
+- **No `.glb` files:** the models ship as `bottle.{hi,lo}.glb.wasm`. The bytes are the same; the loader only reads bytes.
+- **No WASM compile:** the models are built without meshopt (`build_models.mjs --no-meshopt`). The decoder is loaded only
+  when a file uses it. The cost is size: hi is 4.40 MB and lo is 3.69 MB, against 2.03 / 1.31 MB with meshopt.
+- **No `blob:`/`data:` fetches:** GLB textures are decoded straight from the buffer with `createImageBitmap`
+  (`src/gltfImages.ts`, used in both builds). three's default path would `fetch()` a `blob:` URL.
+- **Fonts may only be `data:` URIs:** the woff2 faces are inlined, and the stylesheet goes inline in the page.
+- **Only a plain `#name` reaches the page:** links are `#grip` and `#anatomy-18`, and both forms are read. Unknown hashes
+  (the host's own, e.g. `#sidebar`) are ignored, so the 404 state does not exist in this build.
+
+The host wraps the page in its own `<!doctype>`/`<head>`/`<body>`, so `scripts/artifact.mjs` strips those tags.
 
 ## Controls
 

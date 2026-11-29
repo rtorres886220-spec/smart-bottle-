@@ -1,506 +1,270 @@
-// Boot, quality tiers, the dock-charge loader (S0), selective bloom, and the frame loop (SITE_PROMPT §5 S0, §13).
+// Launch page: one three.js scene driven by scroll (Lenis smooth scroll -> GSAP ScrollTrigger progress -> choreo.ts),
+// plus an ambient turntable when idle and a direct drag on the bottle that eases back to the scroll pose.
+import '@fontsource/inter/latin-400.css';
+import '@fontsource/inter/latin-500.css';
+import '@fontsource/space-grotesk/latin-600.css';
+import '@fontsource/space-grotesk/latin-700.css';
+import '@fontsource/jetbrains-mono/latin-400.css';
+import '@fontsource/jetbrains-mono/latin-500.css';
+import './styles.css';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
-import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
-import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
-import { blobFreeImages } from './gltfImages';
+import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js';
+import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import Lenis from 'lenis';
 import { Bottle } from './bottle';
-import { Rig } from './rig';
-import { Oled } from './oled';
-import { Hud } from './hud';
-import { Machine, parseHash, type Verb, type World, PLAIN_HASH } from './state';
-import { Input } from './input';
-import { Chrome } from './chrome';
-import { Sound } from './audio';
-import { A11y } from './a11y';
-import { LostSignal, showFallback, webglAvailable } from './fallback';
-import { Telemetry } from './telemetry';
-import { Sources } from './sources';
-import { CHAPTERS, FIXED, INSIDE_LINES, LIQUIDS, LiquidId, PARTS } from './copy';
-import { Ui, titleCase, type Callout } from './ui';
-import type { Hit } from './bottle';
-import { Spring } from './spring';
+import { ACTS, pose, copyAlpha, oled, bezel, projAlpha, calloutAlpha, clamp, type Pose } from './choreo';
+import { initForm } from './form';
 
-type Tier = 'high' | 'med' | 'low';
-const TIERS: Record<Tier, { dpr: number; bloom: 'full' | 'half' | 'off'; wobble: boolean; tex: 'hi' | 'lo' }> = {
-  high: { dpr: 2, bloom: 'full', wobble: true, tex: 'hi' },
-  med: { dpr: 1.5, bloom: 'half', wobble: true, tex: 'hi' },
-  low: { dpr: 1, bloom: 'off', wobble: false, tex: 'lo' },
-};
+gsap.registerPlugin(ScrollTrigger);
+const html = document.documentElement;
+const q = <T extends Element = HTMLElement>(s: string) => document.querySelector(s) as T;
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const params = new URLSearchParams(location.search);
-const TEST = params.has('test');
-const BLOOM_PARTS = new Set([17, 20]);                   // #18 stays out of bloom so its text stays crisp (STATUS #10, #12)
-const OCCLUDERS = new Set([5, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 21]);
+initForm();
+
+function webglOK() {
+  try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; }
+}
+function fallback() { html.classList.remove('gl'); html.classList.add('no-gl'); (window as any).__sb = { ready: true, mode: 'fallback' }; }
+
+if (!webglOK() || params.has('nogl')) fallback(); else boot().catch((e) => { console.warn('3D view unavailable:', e); fallback(); });
 
 async function boot() {
-  const html = document.documentElement;
-  if (!webglAvailable()) return showFallback('no-webgl');
-  const canvas = document.createElement('canvas'); canvas.id = 'gl'; canvas.setAttribute('aria-hidden', 'true');
-  document.body.prepend(canvas);
-  let renderer: THREE.WebGLRenderer;
-  try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
-  catch { return showFallback('no-webgl'); }
-  html.classList.add('gl'); html.classList.remove('booting');
+  html.classList.add('gl');
+  const canvas = q<HTMLCanvasElement>('#gl');
+  const curtainBar = q('.curtain-bar i');
+  const setLoad = (f: number) => { curtainBar.style.transform = `scaleX(${clamp(f).toFixed(3)})`; };
 
-  const forced = params.get('tier') as Tier | null;
-  const coarse = matchMedia('(pointer: coarse)').matches;
-  let tier: Tier = forced && TIERS[forced] ? forced : coarse ? ((navigator.hardwareConcurrency ?? 8) <= 4 ? 'low' : 'med') : 'high';
-  const reducedMQ = matchMedia('(prefers-reduced-motion: reduce)');
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.4;
+  // ------------------------------------------------------------------ frame state (declared before the first applyFrame)
+  let dragging = false, lastX = 0, lastY = 0, userYaw = 0, userPitch = 0, releasedAt = -1e9, scrollSinceRelease = false;
+  let lastActive = performance.now(), lastScrollY = scrollY, hoverAt = 0;
+  const rotM = new THREE.Matrix4(); const tgt = new THREE.Vector3(); const euler = new THREE.Euler(0, 0, 0, 'YXZ');
+  let ambient = 0, shown = false;
+  // ------------------------------------------------------------------ renderer
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.setClearColor(0x000000, 0);
-  renderer.info.autoReset = false;
-
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.25;
+  const DPR_CAP = Math.min(window.devicePixelRatio || 1, 2);
+  let dpr = DPR_CAP;
+  renderer.setPixelRatio(dpr);
   const scene = new THREE.Scene();
-  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
-  // soft key + rim so the black facets read against the void (lighting only; GLB materials untouched)
-  const key = new THREE.DirectionalLight(0xffffff, 0.9); key.position.set(-1.2, 1.6, 1.4); scene.add(key);
-  const rimL = new THREE.DirectionalLight(0x9fdfff, 1.4); rimL.position.set(1.4, 0.6, -1.6); scene.add(rimL);
-  const insideLight = new THREE.PointLight(0x9fe8ff, 0, 0.2, 2); insideLight.position.set(0, 0.06, 0); scene.add(insideLight);
-  const rig = new Rig(innerWidth / innerHeight);
-  const bottle = new Bottle(); scene.add(bottle.root);
-  const oled = new Oled();
-  const hud = new Hud(oled.holoTex);
-  const chrome = new Chrome();
-  const sound = new Sound();
-  const tel = new Telemetry();
-  const sources = new Sources(scene);
-  let ready = false;
-  let frames = 0, ftSum = 0, ftWindow: number[] = [], lastDrop = 0, sceneCalls = 0;
-  const holoNeed = { v: false };
+  scene.background = new THREE.Color(0x050608);
+  const camera = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.01, 20);
+  const resize = () => { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; };
+  resize(); addEventListener('resize', resize);
 
-  // ----- post: selective bloom (rings only) + void gradient, then tone mapping in OutputPass
-  const black = new THREE.MeshBasicMaterial({ color: 0x000000 });
-  const bloomComposer = new EffectComposer(renderer); bloomComposer.renderToScreen = false;
-  bloomComposer.addPass(new RenderPass(scene, rig.cam));
-  const bloomPass = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.85, 0.5, 0.0);
-  bloomComposer.addPass(bloomPass);
-  const composer = new EffectComposer(renderer);
-  const mainPass = new RenderPass(scene, rig.cam); composer.addPass(mainPass);
-  const mix = new ShaderPass(new THREE.ShaderMaterial({
-    uniforms: { baseTexture: { value: null }, bloomTexture: { value: bloomComposer.renderTarget2.texture }, uBloom: { value: 1 }, uUnder: { value: 0 }, uUnderColor: { value: new THREE.Color(0x9fe8ff) }, uAspect: { value: 1 }, uCenter: { value: new THREE.Vector2(0.35, 0.5) } },
-    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
-    fragmentShader: `uniform sampler2D baseTexture; uniform sampler2D bloomTexture; uniform float uBloom; uniform float uAspect; uniform vec2 uCenter; uniform float uUnder; uniform vec3 uUnderColor; varying vec2 vUv;
-      void main(){ vec4 b = texture2D(baseTexture, vUv); vec2 d = (vUv - uCenter) * vec2(uAspect, 1.0);
-        vec3 bg = vec3(0.0028, 0.0034, 0.0046) * smoothstep(0.75, 0.0, length(d));     // faint #0A0C0F behind the bottle (§10)
-        vec3 c = b.rgb + bg * (1.0 - b.a) + uBloom * texture2D(bloomTexture, vUv).rgb;
-        // C5 under the surface: liquid tint + vignette
-        float vig = smoothstep(1.1, 0.25, length((vUv - 0.5) * vec2(uAspect, 1.0)));
-        vec3 under = c * uUnderColor * 0.9 * vig + uUnderColor * 0.012 * vig;
-        gl_FragColor = vec4(mix(c, under, uUnder), 1.0); }`,
-  }), 'baseTexture');
-  composer.addPass(mix); composer.addPass(new OutputPass());
-  const bloomSwap = new Map<THREE.Object3D, THREE.Material | boolean>();
-  let lastCalls = { scene: 0, total: 0 };
-
-  function applyTier() {
-    const T = TIERS[tier];
-    const dpr = Math.min(devicePixelRatio || 1, T.dpr);
-    renderer.setPixelRatio(dpr); renderer.setSize(innerWidth, innerHeight, false);
-    composer.setPixelRatio(dpr); composer.setSize(innerWidth, innerHeight);
-    const bs = T.bloom === 'half' ? 0.5 : 1;
-    bloomComposer.setPixelRatio(dpr * bs); bloomComposer.setSize(innerWidth, innerHeight);
-    if (bottle.liquid) bottle.liquid.wobble = T.wobble;
-    hud.resize(innerWidth, innerHeight, dpr);
-    html.dataset.tier = tier;
-  }
-  function resize() {
-    rig.resize(innerWidth, innerHeight); applyTier();
-    (mix.material as THREE.ShaderMaterial).uniforms.uAspect.value = innerWidth / innerHeight;
-    (mix.material as THREE.ShaderMaterial).uniforms.uCenter.value.set(rig.portrait ? 0.5 : 0.35, rig.portrait ? 0.3 : 0.5);
-  }
-  addEventListener('resize', resize); resize();
-
-  // ----- the world the state machine drives
-  const idleLevel = new Spring(0.72);
-  const veil = document.getElementById('veil')!;
-  const form = document.getElementById('pair-form') as HTMLFormElement;
-  const endpoint = (import.meta.env.VITE_FORM_ENDPOINT as string | undefined) ?? '';
-  const world: World = {
-    setPose: (p, instant) => rig.setPose(p, { instant }),
-    partCenter: (n) => bottle.partCenter(n), partCenterAt: (n, t) => bottle.partCenterAt(n, t), partSize: (n) => bottle.partSize(n),
-    bottle: bottle as any,
-    liquid: {
-      get level() { return bottle.liquid?.level ?? idleLevel; }, setKind: (k: LiquidId) => bottle.liquid.setKind(k),
-      get visible() { return bottle.liquid.visible; }, set visible(v: number) { liquidVisGoal = v; },
-      get eyeLevel() { return bottle.liquid.eyeLevel; }, set eyeLevel(v: number) { bottle.liquid.eyeLevel += (v - bottle.liquid.eyeLevel) * 0.15; },
-      get inside() { return bottle.liquid.inside; }, set inside(v: number) { bottle.liquid.inside = v; },
-      get kind() { return bottle.liquid.kind; },
-    } as any,
-    get rings() { return bottle.rings; },
-    dive: (on) => rig.dive(on), diveP: () => rig.diveP,
-    veil: () => { veil.classList.remove('flash'); void veil.offsetWidth; veil.classList.add('flash'); },
-    sound,
-    announce: (t) => a11y.announce(t),
-    vibrate: (ms) => { try { if (gestured) navigator.vibrate?.(ms); } catch { /* unsupported */ } },
-    submit: async (email) => {
-      if (!endpoint) { await new Promise((r) => setTimeout(r, 600)); return 'demo'; }   // FAKE: demo form, nothing sent
-      try { const r = await fetch(endpoint, { method: 'POST', body: new URLSearchParams({ email }), headers: { Accept: 'application/json' } }); return r.ok ? 'sent' : 'error'; }
-      catch { return 'error'; }
-    },
-    reduced: () => reducedMQ.matches,
-    orbit: (dx, dy) => rig.nudge(dx, dy),
-    zoom: (k) => rig.nudge(0, 0, k),
-    tiltLiquid: (x, y) => { if (bottle.liquid) bottle.liquid.tiltInput.set(x, y); },
-    focusForm: () => (form.querySelector('input') as HTMLInputElement | null)?.focus(),
+  // ------------------------------------------------------------------ lights: Cycles-matched HDR + two vertical rim strips + soft key
+  RectAreaLightUniformsLib.init();
+  const strip = (color: number, intensity: number, pos: [number, number, number]) => {
+    const l = new THREE.RectAreaLight(color, intensity, 0.14, 1.1);
+    l.position.set(...pos); l.lookAt(0, 0.13, 0); scene.add(l); return l;
   };
-  let liquidVisGoal = 0;
-  const machine = new Machine(world, tel);
-  let kbdFocus = false;
-  const mirrorDispatch = (v: Verb) => {
-    if (!ready) return;
-    const need = v.v === 'HOLD_START' ? (v.part === 'strips' ? 'C1' : 'C2') : v.v === 'POUR' ? 'C3' : v.v === 'EXPLODE' ? 'C4' : null;
-    if (need) machine.ensure(need);
-    machine.dispatch(v);
+  strip(0xdce8ff, 2.2, [-1.2, 0.4, -0.8]);
+  strip(0xffffff, 1.8, [1.3, 0.3, -0.7]);
+  const key = new THREE.DirectionalLight(0xffffff, 0.8); key.position.set(0.2, 1.4, 1.0); scene.add(key);
+
+  // ------------------------------------------------------------------ load: GLB (real byte progress), HDR, OLED faces
+  const lowMem = ((navigator as any).deviceMemory ?? 8) <= 4;
+  const tier = params.get('tier') === 'lo' || params.get('tier') === 'hi' ? params.get('tier')! : (Math.max(screen.width, screen.height) < 900 || lowMem ? 'lo' : 'hi');
+  const manifest = await fetch('models/manifest.json').then((r) => r.json()).catch(() => ({} as Record<string, number>));
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  const gltfP = loader.loadAsync(`models/bottle.${tier}.glb`, (e) => setLoad(0.92 * e.loaded / (e.total || manifest[tier] || 2e6)));
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envP = new RGBELoader().loadAsync('env/studio_small_08_1k.hdr').then((hdr) => { const t = pmrem.fromEquirectangular(hdr).texture; hdr.dispose(); return t; });
+  const texL = new THREE.TextureLoader();
+  const oledP = Promise.all(['oled_01_telemetry', 'oled_02_fueling', 'oled_03_recovery'].map((n) => texL.loadAsync(`oled/${n}.png`).then((t) => {
+    t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t;
+  })));
+  const [gltf, env, oledTex] = await Promise.all([gltfP, envP, oledP]);
+  scene.environment = env;
+  const bottle = new Bottle(gltf, env, oledTex, renderer.capabilities.getMaxAnisotropy());
+  scene.add(bottle.root);                                  // in the scene before compileAsync, so every program compiles now
+  setLoad(0.96);
+  applyFrame(0, 0);
+  await renderer.compileAsync(scene, camera);
+  setLoad(1);
+  renderer.render(scene, camera);
+
+  // ------------------------------------------------------------------ scroll: Lenis -> ScrollTrigger progress
+  const lenis = reduced ? null : new Lenis({ lerp: 0.085, smoothWheel: true, wheelMultiplier: 0.9 });
+  let progress = 0;
+  const track = q('#track');
+  const st = ScrollTrigger.create({ trigger: track, start: 'top top', end: 'bottom bottom', onUpdate: (s) => { progress = s.progress; } });
+  if (lenis) { lenis.on('scroll', ScrollTrigger.update); }
+  gsap.ticker.lagSmoothing(0);
+  const scrollMax = () => Math.max(1, document.documentElement.scrollHeight - innerHeight);
+  const goTo = (p: number, immediate = false) => {
+    const y = p * scrollMax();
+    if (lenis) lenis.scrollTo(y, { immediate, duration: 1.8, easing: (t: number) => 1 - Math.pow(1 - t, 3) });
+    else window.scrollTo({ top: y, behavior: immediate || reduced ? 'auto' : 'smooth' });
   };
-  const a11y = new A11y((v) => mirrorDispatch(v), (n) => { if (machine.id === 'C4') machine.dispatch({ v: 'HOVER_PART', n }); }, (on) => { kbdFocus = on; });
-  // the clarity layer is the one set of visible controls in WebGL mode; the mirror stays as the plain page / crawlable copy
-  const mirror = document.getElementById('mirror')!; mirror.inert = true;
-  const ui = new Ui({
-    dispatch: (v) => { if (v.v === 'EXPLODE' && input) input.explodeGoal = v.t < 0 ? 0 : v.t; if (v.v === 'SOUND' || v.v === 'OPEN') machine.input(); mirrorDispatch(v); },
-    touch: coarse, form, focusChange: (on) => { kbdFocus = on; },
-    hover: (n) => { if (ready && machine.id === 'C4') machine.dispatch({ v: 'HOVER_PART', n }); },
+  const targets: Record<string, number> = { specs: ACTS[5][0] + 0.06, reserve: 1, hero: 0 };
+  document.querySelectorAll<HTMLAnchorElement>('a[href^="#act-"]').forEach((a) => a.addEventListener('click', (e) => {
+    const k = a.dataset.goto || (a.getAttribute('href') === '#act-hero' ? 'hero' : '');
+    if (!(k in targets)) return;
+    e.preventDefault(); goTo(targets[k]); history.replaceState(null, '', a.getAttribute('href'));
+    if (k === 'reserve') { const panel = q('#act-specs .copy'); panel.scrollTo({ top: panel.scrollHeight, behavior: reduced ? 'auto' : 'smooth' }); }
+  }));
+  const hashKey = { '#act-specs': 'specs', '#act-reserve': 'reserve' }[location.hash];
+  if (hashKey) goTo(targets[hashKey], true);
+
+  // ------------------------------------------------------------------ direct inspection: drag on the bottle
+  const ray = new THREE.Raycaster(); const ndc = new THREE.Vector2();
+  const hit = (x: number, y: number) => { ndc.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera); return ray.intersectObjects(bottle.meshes, false).length > 0; };
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!e.isPrimary || !hit(e.clientX, e.clientY)) return;
+    dragging = true; lastX = e.clientX; lastY = e.clientY; canvas.setPointerCapture(e.pointerId); canvas.classList.add('grabbing');
+    lastActive = performance.now();
   });
-  let insetKey = '';
-  let gestured = false;
-  function dispatch(v: Verb) {
-    if (!ready) { if (v.v === 'SELECT' || v.v === 'TWIST' || v.v === 'BACK' || v.v === 'WAKE') machine.skipIntro = true; return; }
-    machine.dispatch(v);
-  }
-
-  // ----- input
-  const ray = new THREE.Raycaster();
-  const ndc = (x: number, y: number) => new THREE.Vector2(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1);
-  const neckWorld = () => bottle.root.localToWorld(new THREE.Vector3(0, 0.236, 0));
-  const hintFor = (hit: Hit | null, src: LiquidId | null): string | null => {
-    if (!ready) return null;
-    if (src) return `Drag ${LIQUIDS[src].name.toLowerCase()} into the bottle`;
-    if (!hit) return null;
-    const capish = hit.region === 'cap' || hit.region === 'button';
-    switch (machine.id) {
-      case 'S1':
-        if (capish) return machine.detent ? `Click to open ${CHAPTERS[machine.detent].title}` : 'Scroll to turn the ring';
-        if (hit.region === 'strips') return 'Click to scan your grip';
-        if (hit.region === 'pad') return 'Click to read sweat';
-        return 'Drag to turn the bottle';
-      case 'C1': return hit.region === 'strips' ? 'Press and hold' : 'Drag to turn the bottle';
-      case 'C2': return hit.region === 'pad' ? 'Press and hold' : 'Drag to turn the bottle';
-      case 'C3': return capish ? 'Drag down to pour it out' : 'Drag to turn the bottle';
-      case 'C4': return machine.part === hit.part ? `${hit.part} ${titleCase(PARTS[hit.part][0])}` : `${hit.part} ${titleCase(PARTS[hit.part][0])} · click to inspect`;
-      case 'C7': return 'Click to turn on';
-      case 'E404': return capish ? 'Click to go home' : null;
+  canvas.addEventListener('pointermove', (e) => {
+    if (dragging) {
+      userYaw += (e.clientX - lastX) * 0.009; userPitch = clamp(userPitch + (e.clientY - lastY) * 0.005, -0.35, 0.35);
+      lastX = e.clientX; lastY = e.clientY; lastActive = performance.now(); return;
     }
-    return null;
-  };
-  const input = new Input({
-    el: canvas,
-    state: () => machine.id,
-    pick: (x, y) => { if (!ready) return null; ray.setFromCamera(ndc(x, y), rig.cam); return bottle.pick(ray); },
-    iconAt: (x, y, hit) => {
-      if (hud.holoOpacity > 0.5) { const r = hud.rect; const u = (x - r.x) / r.d, v = (y - r.y) / r.d; if (u >= 0 && u <= 1 && v >= 0 && v <= 1 && oled.hitIcon(u, v)) return true; }
-      return !!(hit && hit.part === 18 && hit.uv && oled.hitIcon(rotUv(hit.uv).x, rotUv(hit.uv).y));
-    },
-    sourceAt: (x, y) => sources.at(x, y, rig.cam, innerWidth, innerHeight),
-    dragSource: (id, x, y) => sources.drag(id, x, y, rig.cam, innerWidth, innerHeight),
-    dropSource: (id, x, y) => { const ok = sources.drop(id, x, y, neckWorld(), rig.cam, innerWidth, innerHeight); if (ok) dispatch({ v: 'POUR', liquid: id }); return ok; },
-    pointer: (x, y, speed) => { chrome.pointer(x, y); tel.pointerSpeed = speed; pointerAt.set(x, y); hasPointer = true; },
-    dispatch,
-    hover: (hit, x, y, src) => { ui.hint(x, y, ui.over ? null : hintFor(hit, src)); html.classList.toggle('ui-hover', ui.over); },
-    help: () => ui.toggleHelp(!ui.helpOpen), blocked: () => ui.helpOpen,
-    firstGesture: () => {
-      gestured = true;
-      const DOE = (window as any).DeviceOrientationEvent;
-      if (coarse && DOE && typeof DOE.requestPermission === 'function') DOE.requestPermission().catch(() => {});   // iOS: only on a gesture
-    },
+    if (e.pointerType === 'mouse' && performance.now() - hoverAt > 90) { hoverAt = performance.now(); canvas.classList.toggle('grab', hit(e.clientX, e.clientY)); }
   });
-  const pointerAt = new THREE.Vector2(); let hasPointer = false;
-  const rotUv = (uv: THREE.Vector2) => { const t = oled.tex; const v = new THREE.Vector3(uv.x, uv.y, 1).applyMatrix3(t.matrix); return new THREE.Vector2(v.x, v.y); };
-  addEventListener('popstate', () => {
-    if (!ready) return;
-    const r = parseHash(location.hash);
-    if (PLAIN_HASH && r.id === 'E404') return;   // artifact host: its own #names (e.g. #sidebar) are not routes
-    machine.go(r);
+  const release = () => { if (!dragging) return; dragging = false; releasedAt = performance.now(); scrollSinceRelease = false; canvas.classList.remove('grabbing'); };
+  canvas.addEventListener('pointerup', release); canvas.addEventListener('pointercancel', release);
+
+  // ------------------------------------------------------------------ overlays
+  const acts = [...document.querySelectorAll<HTMLElement>('.act')];
+  const copies = acts.map((a) => a.querySelector<HTMLElement>('.copy')!);
+  const proj = q('#proj'); const projImgs = [...proj.querySelectorAll<HTMLImageElement>('img')];
+  const beam = q<SVGPolygonElement>('#beam polygon'); const beamGrad = q<SVGLinearGradientElement>('#beam-g');
+  const leaders = q<SVGSVGElement>('#leaders');
+  const callouts = [...document.querySelectorAll<HTMLElement>('.callouts li')];
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  const lines = callouts.map(() => {
+    const g = document.createElementNS(SVGNS, 'g'); const path = document.createElementNS(SVGNS, 'path'); const dot = document.createElementNS(SVGNS, 'circle');
+    path.setAttribute('pathLength', '100'); dot.setAttribute('r', '2.5'); g.append(path, dot); leaders.append(g); return { g, path, dot };
   });
-  // keyboard path into the conversion: focusing the email field opens PAIR
-  form.querySelector('input')?.addEventListener('focus', () => { if (ready && machine.id !== 'C6') machine.ensure('C6'); });
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const input = form.querySelector('input[type=email]') as HTMLInputElement;
-    if (!input.checkValidity()) { input.reportValidity(); return; }
-    dispatch({ v: 'PAIR_SUBMIT', email: input.value });
-  });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) machine.hidden(); else machine.shown(); });
-  // AWAY: +1 °F per 30 s of real hidden time, 39 → 72 °F; the title keeps updating while hidden (timers are throttled, real time is not)
-  const awayCool = new Spring(0, 1.2, 1);
-  setInterval(() => {
-    if (machine.away && machine.away.backAt === 0) { tel.awayF = Math.min(72 - tel.tempF, Math.floor((Date.now() - machine.away.hiddenAt) / 30000)); awayCool.set(tel.awayF); chrome.update(performance.now(), machine.title(clock.elapsedTime), bottle.liquid?.level.x ?? 0.72, false, true); }
-  }, 1000);
+  const cue = q('.scroll-cue');
+  const last = new Map<HTMLElement | Element, string>();
+  const css = (el: HTMLElement | SVGElement, key: string, val: string) => { const k = key + val; if (last.get(el as HTMLElement) === k) return; last.set(el as HTMLElement, k); (el.style as any)[key] = val; };
+  const v3 = new THREE.Vector3(), v3b = new THREE.Vector3();
+  const toScreen = (w: THREE.Vector3) => { v3b.copy(w).project(camera); return { x: (v3b.x + 1) / 2 * innerWidth, y: (1 - v3b.y) / 2 * innerHeight, front: v3b.z < 1 }; };
 
-  // ----- lost signal
-  const loseExt = renderer.getContext().getExtension('WEBGL_lose_context');
-  let running = true;
-  new LostSignal(canvas, () => { running = false; renderer.setAnimationLoop(null); }, () => {
-    oled.tex.needsUpdate = true; oled.holoTex.needsUpdate = true; for (const l of hud.labels.values()) l.tex.needsUpdate = true;
-    running = true; renderer.setAnimationLoop(frame); machine.go(parseHash(location.hash), {});
-  }, () => { if (loseExt) loseExt.restoreContext(); else location.reload(); });
-
-  // ----- S0: dock charge with real byte progress
-  const T = TIERS[tier];
-  let byteP = 0;
-  machine.pendingRoute = parseHash(location.hash);
-  if (PLAIN_HASH && machine.pendingRoute.id === 'E404') machine.pendingRoute = { id: 'S1' };
-  rig.setPose(machine.pose(), { instant: true });
-  const clock = new THREE.Clock();
-  renderer.setAnimationLoop(frame);
-  const fontsP = Oled.fonts().catch(() => {});
-  let gltf;
-  try {
-    // the artifact host serves no .glb, so that build ships the same bytes as .glb.wasm (the loader only reads bytes)
-    const url = `models/bottle.${T.tex}.glb${import.meta.env.MODE === 'artifact' ? '.wasm' : ''}`;
-    let expected = 0;
-    try { const m = await (await fetch('models/manifest.json')).json(); expected = m[T.tex] ?? 0; } catch { /* no manifest: use content-length */ }
-    const res = await fetch(url);
-    if (!res.ok || !res.body) throw new Error(`model ${res.status}`);
-    const total = expected || +(res.headers.get('content-length') ?? 0) || 2e6;
-    const reader = res.body.getReader(); const chunks: Uint8Array[] = []; let got = 0;
-    for (;;) { const { done, value } = await reader.read(); if (done) break; chunks.push(value); got += value.length; byteP = Math.min(got / total, 1); }
-    const buf = new Uint8Array(got); let o = 0; for (const c of chunks) { buf.set(c, o); o += c.length; }
-    byteP = 1;
-    const loader = blobFreeImages(new GLTFLoader());
-    // meshopt needs WASM; load the decoder only when the file uses it (the artifact tier ships without it)
-    const jsonLen = new DataView(buf.buffer).getUint32(12, true);
-    if (new TextDecoder().decode(buf.subarray(20, 20 + jsonLen)).includes('EXT_meshopt_compression')) {
-      loader.setMeshoptDecoder((await import('three/examples/jsm/libs/meshopt_decoder.module.js')).MeshoptDecoder);
-    }
-    gltf = await loader.parseAsync(buf.buffer, './models/');
-  } catch (err) {
-    console.warn('model load failed', err);
-    renderer.setAnimationLoop(null); renderer.dispose();
-    ui.destroy(); mirror.inert = false;
-    return showFallback('model');
-  }
-  await fontsP;
-  bottle.attach(gltf, renderer.capabilities.getMaxAnisotropy());
-  bottle.oledMat.emissiveMap = oled.tex; bottle.oledMat.needsUpdate = true;
-  oled.tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-  bottle.liquid.wobble = TIERS[tier].wobble;
-  bottle.warmup(renderer, scene, rig.cam);
-  for (const s of sources.items) s.mesh.visible = true;
-  renderer.compile(sources.group, rig.cam);
-  // wake: the ring sweeps 0 → 100 %, then the deep-linked state (skippable)
-  machine.wakeAt = clock.elapsedTime; ready = true;
-  form.querySelector('fieldset')?.removeAttribute('disabled');   // WebGL mode: the demo form answers without a network request
-  const route = machine.pendingRoute;
-  const start = () => { machine.id = 'S1'; machine.go(route, { replace: true, instant: route.id === 'S1' ? false : false }); };
-  let started = false;
-  const wakeCheck = setInterval(() => { if (!started && (machine.skipIntro || clock.elapsedTime - machine.wakeAt > 0.9)) { started = true; clearInterval(wakeCheck); if (machine.skipIntro) machine.wakeAt = -10; start(); } }, 30);
-  if (reducedMQ.matches) { machine.skipIntro = true; }
-
-  // ----- frame
-  function frame() {
-    if (!running) return;
-    const dt = Math.min(clock.getDelta(), 0.1); const t = clock.elapsedTime; const now = performance.now();
-    const reduced = reducedMQ.matches; rig.reduced = reduced;
-    // auto quality: first 60 frames after load, then a rolling 2 s window (> 22 ms -> drop a tier)
-    if (ready) frames++;
-    if (ready && !forced) {
-      ftSum += dt; ftWindow.push(dt); if (ftWindow.length > 120) ftWindow.shift();
-      const avg = ftWindow.reduce((a, b) => a + b, 0) / ftWindow.length;
-      if ((frames === 60 && ftSum / 60 > 0.022) || (frames > 120 && avg > 0.022 && now - lastDrop > 3000)) { if (tier !== 'low') { tier = tier === 'high' ? 'med' : 'low'; applyTier(); lastDrop = now; ftWindow = []; } }
-    }
-    // S0 progress
-    if (machine.id === 'S0') {
-      machine.loadProgress = byteP;
-      bottle.setDockProgress(byteP, 1);
-    } else bottle.setDockProgress(machine.id === 'C6' ? 1 : 0, machine.id === 'C6' ? 0.6 : 0);
-    if (ready) machine.update(dt, t);
-    // AWAY cool-down after return
-    if (machine.away && machine.away.backAt !== 0) { awayCool.to(0); tel.awayF = awayCool.step(dt); if (tel.awayF < 0.05 && performance.now() - machine.away.backAt > 3000) { tel.awayF = 0; machine.away = null; } }
-    bottle.update(dt, t, reduced);
-    if (ready) {
-      const lq = bottle.liquid;
-      lq.visible += (liquidVisGoal - lq.visible) * (1 - Math.exp(-dt * 8)); if (reduced) lq.visible = liquidVisGoal;
-      lq.update(dt, t, bottle.root, reduced);
-      bottle.rings.update(dt, t, reduced);
-      insideLight.intensity = 0.006 * lq.inside; key.intensity = 0.9 * (1 - lq.inside); rimL.intensity = 1.4 * (1 - lq.inside);
-      bottle.insideLook(lq.inside);
-      const mu = (mix.material as THREE.ShaderMaterial).uniforms; mu.uUnder.value = lq.inside; mu.uUnderColor.value.setHex(LIQUIDS[lq.kind].color);
-      bottle.rings.focus = kbdFocus ? 1 : 0;
-      // the lid ring looks toward the pointer (the #12 lens it stands in for is enclosed in the lid)
-      if (hasPointer) { ray.setFromCamera(ndc(pointerAt.x, pointerAt.y), rig.cam); const p = new THREE.Vector3(); if (ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.245), p)) { const l = bottle.root.worldToLocal(p); bottle.rings.gaze = Math.atan2(-l.x, l.z); } }
-    }
-    // the clarity layer: what you can do now, then keep the bottle and the projection clear of it
-    ui.update(uiView(t, now));
-    const ins = ui.insets(); const ik = `${ins.top}|${ins.bottom}|${innerWidth}|${innerHeight}`;
-    if (ik !== insetKey) {
-      const first = !insetKey; insetKey = ik;
-      rig.insets = ins; hud.insets = ins; rig.holoBand = Hud.diameter(innerWidth, innerHeight, true, ins) + 16;
-      rig.frame(first, true);
-    }
-    rig.update(dt);
-    sources.show = machine.id === 'C3'; sources.update(dt);
-    // OLED: upright for the viewer whatever the bottle's yaw (the screen is a display, it can rotate its UI)
-    const scr = machine.screen(t);
-    oled.show(scr, now, scr.id.endsWith('scan') || scr.id === 'home' || scr.id === 'wake');
-    const camAz = Math.atan2(rig.cam.position.x, rig.cam.position.z);
-    oled.tex.rotation = bottle.root.rotation.y - camAz; oled.tex.updateMatrix();
-    // projection rule (§6)
-    if (ready) {
-      const capC = bottle.root.localToWorld(new THREE.Vector3(0, 0.2542, 0));
-      if (machine.id === 'C4') bottle.partCenter(18, capC);
-      holoNeed.v = oled.required && machine.id !== 'C5' && !(machine.id === 'C4' && !machine.part);   // the exploded view's labels use both sides
-      hud.layout(rig.cam, capC, 0.0233, holoNeed.v, rig.portrait);
-    }
-    hud.update(dt, reduced);
-    labels(dt, t);
-    callouts();
-    chrome.dim = machine.id === 'C7'; chrome.frame(dt);
-    chrome.update(now, machine.title(t), bottle.liquid ? bottle.liquid.level.x : byteP, machine.id === 'C7' || machine.id === 'S0' && byteP < 0.02);
-    a11y.current(machine.chapter ?? 'none');
-    render(reduced);
+  // ------------------------------------------------------------------ frame
+  function applyFrame(p: number, t: number, dt = 0) {
+    const phone = innerWidth < 900;
+    const P: Pose = pose(p);
+    // ambient turntable after 2.5 s without scroll or drag; micro-drift always (none with reduced motion)
+    const idle = !dragging && performance.now() - lastActive > 2500 && !reduced;
+    ambient += ((idle ? 1 : 0) - ambient) * Math.min(1, dt * (idle ? 0.8 : 4));
+    const amb = reduced ? 0 : ambient * 0.16 * Math.sin(t * 2 * Math.PI / 18) + 0.025 * Math.sin(t * 0.35);
+    if (!dragging && (scrollSinceRelease || performance.now() - releasedAt > 1600)) { const k = Math.exp(-dt * 3.2); userYaw *= k; userPitch *= k; }
+    euler.set(P.rx + userPitch, P.ry + amb + userYaw, 0); bottle.root.rotation.copy(euler);
+    bottle.root.position.y = bottle.pivotY + (reduced ? 0 : 0.0012 * Math.sin(t * 0.6));
+    bottle.setExplode(P.explode, P.base);
+    bottle.setBezel(bezel(p));
+    bottle.setOled(oled(p));
+    // camera: target follows the scripted pose only (drag turns the bottle in view)
+    euler.set(P.rx, P.ry, 0); rotM.makeRotationFromEuler(euler);
+    tgt.set(P.tx, P.ty - bottle.pivotY, P.tz).applyMatrix4(rotM); tgt.y += bottle.pivotY;
+    // phone: the bottle lives between the header (64 px) and the top of the copy panel (56% of the height)
+    const regTop = 64, regBot = innerHeight * 0.56;
+    const h = phone ? P.mh * innerHeight / (regBot - regTop) : P.h;
+    const dist = (h / 2) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    const el = THREE.MathUtils.degToRad(P.el);
+    camera.position.set(tgt.x, tgt.y + dist * Math.sin(el), tgt.z + dist * Math.cos(el));
+    camera.lookAt(tgt); camera.updateProjectionMatrix();
+    const sx = phone ? P.msx : P.sx, sy = phone ? 1 - (regTop + regBot) / innerHeight : 0;
+    camera.projectionMatrix.elements[8] = -sx; camera.projectionMatrix.elements[9] = -sy;
+    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+    camera.updateMatrixWorld();
+    bottle.root.updateMatrixWorld(true);
+    if (!shown) return;
+    overlays(p, phone);
   }
 
-  function render(_reduced: boolean) {
-    renderer.info.reset();
-    const bloomOn = TIERS[tier].bloom !== 'off' && machine.id !== 'C7' && machine.id !== 'C5';
-    (mix.material as THREE.ShaderMaterial).uniforms.uBloom.value = bloomOn ? 1 : 0;
-    if (bloomOn && ready) {
-      bloomSwap.clear();
-      scene.traverse((o) => {
-        if (!o.visible) return;
-        const m = o as THREE.Mesh;
-        if (o === bottle.root || o.type === 'Scene') return;
-        if (m.isMesh || (o as THREE.Points).isPoints) {
-          const part = bottle.meshPart.get(m) ?? -1;
-          const glow = BLOOM_PARTS.has(part) || o.name === 'coil-glow' || o.name === 'dock-led-arc' || o.name === 'spectrometer-eye';
-          if (glow) return;
-          if (OCCLUDERS.has(part) && !o.userData.overlay) { bloomSwap.set(o, m.material as THREE.Material); m.material = black; }
-          else { bloomSwap.set(o, true); o.visible = false; }
-        }
-      });
-      const env = scene.environment; scene.environment = null;
-      bloomComposer.render();
-      scene.environment = env;
-      for (const [o, v] of bloomSwap) { if (v === true) o.visible = true; else (o as THREE.Mesh).material = v as THREE.Material; }
-    }
-    const before = renderer.info.render.calls;
-    composer.render();
-    renderer.autoClear = false; renderer.render(hud.scene, hud.cam); renderer.autoClear = true;
-    lastCalls = { scene: Math.max(0, renderer.info.render.calls - before), total: renderer.info.render.calls };
-    sceneCalls = mainCallsProbe();
-  }
-  // scene-only draw calls (without bloom and full-screen passes), sampled for the §15 budget
-  function mainCallsProbe() {
-    if (!TEST || frames % 30 !== 1) return sceneCalls;
-    const rt = new THREE.WebGLRenderTarget(8, 8); renderer.setRenderTarget(rt); renderer.info.reset(); renderer.render(scene, rig.cam); const c = renderer.info.render.calls; renderer.setRenderTarget(null); rt.dispose(); return c;
-  }
-
-  // ----- HUD labels: parts (C4), liquids (C3), floating copy (C5), the persistent CONCEPT · DEMO DATA tag
-  function labels(_dt: number, _t: number) {
+  function overlays(p: number, phone: boolean) {
     const W = innerWidth, H = innerHeight;
-    if (!ready) return;   // (the CONCEPT · DEMO DATA tag lives in the top bar now)
-    // part label
-    const pl = hud.label('part');
-    const n = machine.id === 'C4' && machine.part ? machine.hover || machine.part : 0;   // the overview has its callouts
-    if (n) {
-      pl.set([{ t: PARTS[n][0], color: '#00E5FF', track: 0.06 }]);   // number + function are on the projection
-      const p = hud.project(bottle.partCenter(n), rig.cam);
-      const top = rig.portrait && hud.holoOpacity > 0.5 ? hud.rect.y + hud.rect.d + 24 : 24;   // never under the projection
-      if (p) pl.place(Math.max(12, Math.min(p.x + 40, W - pl.cssW - 12)), Math.max(top, Math.min(p.y, H - 60)), W, H, 'left');
-      pl.goal = p ? 1 : 0;
-    } else pl.goal = 0;
-    // liquid labels
-    for (const it of sources.items) {
-      const l = hud.label('src-' + it.id); const L = LIQUIDS[it.id as LiquidId];
-      l.set([{ t: `${L.key}  ${L.name}`, color: '#F5F7FA', track: 0.05 }], 'center');
-      const p = hud.project(it.mesh.position.clone().add(new THREE.Vector3(0, -0.024, 0)), rig.cam);
-      if (p) l.place(p.x, p.y, W, H, 'center');
-      l.goal = sources.opacity > 0.5 && !it.dragging && it.pouring === 0 ? 1 : 0;
-    }
-    // inside copy, floating in the liquid
-    const pts = [[0.008, 0.16, -0.012], [-0.01, 0.125, -0.008], [0.006, 0.095, -0.014]];
-    INSIDE_LINES.forEach((line, i) => {
-      const l = hud.label('inside-' + i); l.set([{ t: line, color: i === 2 ? '#A9B0BA' : '#E8F7FA', track: 0.05, size: 18 }], 'center');
-      const w = bottle.root.localToWorld(new THREE.Vector3(...(pts[i] as [number, number, number])).add(new THREE.Vector3(0, Math.sin(_t * 0.6 + i) * 0.002, 0)));
-      const p = hud.project(w, rig.cam);
-      if (p) l.place(Math.max(l.cssW / 2 + 8, Math.min(p.x, W - l.cssW / 2 - 8)), p.y, W, H, 'center');
-      l.goal = machine.id === 'C5' && rig.diveP > 0.9 && !!p ? 1 : 0;
+    // copy blocks
+    acts.forEach((a, i) => {
+      const al = copyAlpha(i, p); const c = copies[i];
+      css(c, 'opacity', al.toFixed(3)); css(c, 'visibility', al > 0.001 ? 'visible' : 'hidden');
+      c.style.setProperty('--dy', `${((1 - al) * 18).toFixed(1)}px`);
+      a.classList.toggle('on', al > 0.5);
     });
-    // (ESC TO SURFACE is the guide's Surface button now)
+    // projection circle + beam
+    const pa = projAlpha(p);
+    css(proj, 'opacity', pa.toFixed(3)); css(beam as unknown as SVGElement, 'opacity', pa.toFixed(3));
+    if (pa > 0.001) {
+      const w = oled(p); projImgs.forEach((im, i) => css(im, 'opacity', (i === 0 ? 1 : w[i]).toFixed(3)));
+      const D = phone ? Math.min(0.40 * W, 0.24 * H) : clamp(0.22 * W, 220, 340);
+      const cx = phone ? W * 0.75 : W * 0.815, cy = phone ? H * 0.56 * 0.30 + 20 : H * 0.34;
+      css(proj, 'width', D + 'px'); css(proj, 'height', D + 'px');
+      css(proj, 'transform', `translate3d(${(cx - D / 2).toFixed(1)}px, ${(cy - D / 2).toFixed(1)}px, 0)`);
+      bottle.partCenter('P19_DisplayGlass', v3); const s = toScreen(v3);
+      const e = toScreen(v3.add(new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0).multiplyScalar(0.0235)));
+      const rc = Math.hypot(e.x - s.x, e.y - s.y);
+      const ux = cx - s.x, uy = cy - s.y, ul = Math.hypot(ux, uy) || 1, nx = -uy / ul, ny = ux / ul;
+      const pts = [[s.x + nx * rc * 0.9, s.y + ny * rc * 0.55], [cx + nx * D / 2, cy + ny * D / 2], [cx - nx * D / 2, cy - ny * D / 2], [s.x - nx * rc * 0.9, s.y - ny * rc * 0.55]];
+      beam.setAttribute('points', pts.map((q2) => q2.map((n) => n.toFixed(1)).join(',')).join(' '));
+      beamGrad.setAttribute('x1', s.x.toFixed(1)); beamGrad.setAttribute('y1', s.y.toFixed(1)); beamGrad.setAttribute('x2', cx.toFixed(1)); beamGrad.setAttribute('y2', cy.toFixed(1));
+    }
+    // act 4 callouts: alternating right / left, horizontal leaders (pathLength 100)
+    const ca = calloutAlpha(p);
+    callouts.forEach((li, i) => {
+      const L = lines[i];
+      if (ca <= 0.001) { css(li, 'opacity', '0'); css(L.g as unknown as SVGElement, 'opacity', '0'); return; }
+      bottle.partCenter(li.dataset.part!, v3); const a = toScreen(v3);
+      const right = i % 2 === 0; const lw = li.offsetWidth;
+      let x: number;
+      if (phone) {   // labels hug the screen edges and wrap into the space beside the stack
+        const avail = Math.max(80, Math.floor(right ? W - 14 - (a.x + 34) : a.x - 34 - 14));
+        css(li, 'width', avail + 'px'); x = right ? W - 14 - avail : 14;
+      } else x = right ? a.x + 150 : a.x - 150 - lw;
+      const end = right ? x - 8 : x + li.offsetWidth + 8;
+      css(li, 'transform', `translate3d(${x.toFixed(1)}px, ${(a.y - li.offsetHeight / 2).toFixed(1)}px, 0)`); css(li, 'opacity', ca.toFixed(3));
+      L.path.setAttribute('d', `M${a.x.toFixed(1)},${a.y.toFixed(1)}H${end.toFixed(1)}`);
+      L.path.style.strokeDashoffset = (100 * (1 - ca)).toFixed(1);
+      L.dot.setAttribute('cx', a.x.toFixed(1)); L.dot.setAttribute('cy', a.y.toFixed(1));
+      css(L.g as unknown as SVGElement, 'opacity', ca.toFixed(3));
+    });
   }
 
-  // ----- the clarity layer's view of the machine
-  function uiView(t: number, now: number) {
-    const m = machine; const hold = m.hold ? { part: m.hold.part, p: Math.min((now - m.hold.start) / m.hold.dur, 1) } : null;
-    const hr = m.holdResult && now - m.holdResult.at < 1800 ? m.holdResult.kind : null;
-    return {
-      id: m.id, detent: m.detent, part: m.part, hover: m.hover, loading: byteP, hold, holdResult: hr, holdDone: m.holdDone,
-      pour: m.pourState.kind, reading: m.pourState.kind !== 'empty' && t - m.pourState.at < 1.2, exploded: bottle.explode.target > 0.5,
-      pair: m.pair, thirsty: m.thirsty, sound: sound.on, diving: rig.diveP, ready,
-    };
+  // ------------------------------------------------------------------ adaptive DPR (both directions)
+  let frames = 0, winStart = performance.now(), good = 0;
+  function adapt(now: number) {
+    frames++; const el = now - winStart; if (el < 1000) return;
+    const fps = frames * 1000 / el; frames = 0; winStart = now;
+    if (document.hidden || now - t0 < 2500 || params.has('fixdpr')) return;
+    if (fps < 48 && dpr > 1) { dpr = Math.max(1, dpr - 0.25); good = 0; renderer.setPixelRatio(dpr); resize(); }
+    else if (fps > 57) { if (++good >= 3 && dpr < DPR_CAP) { dpr = Math.min(DPR_CAP, dpr + 0.25); good = 0; renderer.setPixelRatio(dpr); resize(); } }
+    else good = 0;
   }
 
-  // ----- exploded view: all 21 parts labelled, leaders to each part (both sides, so the projection steps aside)
-  const axisPt = new THREE.Vector3(); const right = new THREE.Vector3();
-  function callouts() {
-    const on = ready && machine.id === 'C4' && !machine.part && bottle.explode.target > 0.5 && bottle.explode.x > 0.85;
-    if (!on) { ui.callouts(null, 0, 0, { top: 0, bottom: 0 }); return; }
-    const pts: Callout[] = [];
-    for (let n = 1; n <= 21; n++) { const p = hud.project(bottle.partCenter(n), rig.cam); if (p) pts.push({ n, x: p.x, y: p.y }); }
-    bottle.root.localToWorld(axisPt.set(0, 0.2, 0));
-    const a = hud.project(axisPt, rig.cam); right.setFromMatrixColumn(rig.cam.matrixWorld, 0).multiplyScalar(0.05);
-    const e = hud.project(axisPt.clone().add(right), rig.cam);
-    if (!a || !e) { ui.callouts(null, 0, 0, { top: 0, bottom: 0 }); return; }
-    ui.callouts(pts, a.x, Math.abs(e.x - a.x), { top: rig.insets.top + 8, bottom: innerHeight - rig.insets.bottom - 8 });
-  }
+  const t0 = performance.now(); let prevT = t0;
+  shown = true;
+  const curtain = q('#curtain'); curtain.classList.add('out'); setTimeout(() => { curtain.hidden = true; }, 450);
+  gsap.ticker.add((time) => {
+    const now = performance.now(); const dt = Math.min(0.25, (now - prevT) / 1000); prevT = now;
+    lenis?.raf(time * 1000);
+    if (scrollY !== lastScrollY) { lastScrollY = scrollY; lastActive = now; scrollSinceRelease = true; if (scrollY > 8) cue.classList.add('gone'); }
+    applyFrame(progress, (now - t0) / 1000, dt);
+    renderer.render(scene, camera);
+    adapt(now);
+  });
 
-  // ----- test hooks (only with ?test)
-  if (TEST) {
-    (window as any).__sb = {
-      get state() { return machine.id; }, get detent() { return machine.detent; }, get ready() { return ready && machine.id !== 'S0'; },
-      get tier() { return tier; }, get calls() { return { ...lastCalls, scene: sceneCalls }; },
-      parts: () => [...bottle.parts.keys()].sort((a, b) => a - b), meshes: () => bottle.meshes.length,
-      oledSum: () => oled.pixelSum(), emissive: () => bottle.oledMat.emissiveIntensity, aniso: () => oled.tex.anisotropy,
-      screen: () => machine.screen(clock.elapsedTime), warnings: () => oled.warnings,
-      holo: () => ({ opacity: hud.holoOpacity, wanted: hud.holoWanted, d: hud.D, oled: hud.oledDiameter }),
-      camTarget: () => new THREE.Vector3(...rig.look.x).toArray(), camTargetGoal: () => rig.look.s.map((s) => s.target),
-      partCenter: (n: number) => bottle.partCenter(n).toArray(), opacity: (n: number) => bottle.dimOf(n),
-      lastTween: () => rig.lastTween, diveP: () => rig.diveP,
-      labels: () => [...hud.labels].map(([k, l]) => [k, +l.opacity.toFixed(2), l.mesh.position.toArray().map((x) => Math.round(x))]), wobble: () => bottle.liquid.wobbleDeg, explode: () => bottle.explodeTime,
-      liquid: () => ({ level: bottle.liquid.level.x, kind: bottle.liquid.kind, prof: { derived: bottle.liquid.prof.derived, rBody: bottle.liquid.prof.rBody, rNeck: bottle.liquid.prof.rNeck, floor: bottle.liquid.prof.floor } }),
-      dispatch: (v: Verb) => dispatch(v), machine, loseContext: () => loseExt?.loseContext(), restoreContext: () => loseExt?.restoreContext(),
-      lost: () => !document.getElementById('lost')!.hidden,
-      setIdle: (ms: number) => { machine.lastInput = performance.now() - ms; },
-      loadP: () => machine.loadProgress,
-      mem: () => ({ heap: (performance as any).memory?.usedJSHeapSize ?? 0, ...renderer.info.memory }),
-      /** Every screen variant the machine can draw + every HUD label string: the §2.4 word budget is counted on this. */
-      allCopy: () => {
-        const m = machine as any; const keep = { id: m.id, dial: m.dial, hold: m.hold, holdResult: m.holdResult, holdDone: { ...m.holdDone }, pourState: m.pourState, pair: m.pair, thirsty: m.thirsty, away: m.away, hover: m.hover, part: m.part, wakeAt: m.wakeAt };
-        const t = clock.elapsedTime, now = performance.now(); const out: any[] = [];
-        const reset = () => { Object.assign(m, { hold: null, holdResult: null, holdDone: { grip: false, sweat: false }, pourState: { kind: 'empty', at: -10 }, pair: 'idle', thirsty: false, away: null, hover: 0, part: 0, wakeAt: -10 }); };
-        const grab = (id: string, set: () => void = () => {}) => { reset(); m.id = id; set(); out.push(machine.screen(t)); };
-        for (let d = 0; d < 8; d++) grab('S1', () => { m.dial = d; });
-        for (const id of ['C1', 'C2']) { grab(id); grab(id, () => { m.hold = { part: id === 'C1' ? 'strips' : 'pad', start: now - 500, dur: 2000, auto: true }; }); grab(id, () => { m.holdResult = { kind: 'abort', at: now }; }); grab(id, () => { m.holdDone = { grip: true, sweat: true }; }); }
-        for (const k of ['empty', 'water', 'electrolyte', 'protein']) { grab('C3', () => { m.pourState = { kind: k, at: -10 }; }); grab('C3', () => { m.pourState = { kind: k, at: t }; }); }
-        grab('C4'); for (let n = 1; n <= 21; n++) { grab('C4', () => { m.hover = n; }); grab('C4', () => { m.hover = n; m.part = n; }); }
-        for (const p of ['idle', 'sending', 'sent', 'demo', 'error']) grab('C6', () => { m.pair = p; });
-        grab('C5'); grab('E404'); grab('S1', () => { m.wakeAt = t; }); grab('S1', () => { m.thirsty = true; }); grab('S1', () => { m.away = { hiddenAt: 0, backAt: now, gone: 120000 }; });
-        Object.assign(m, keep);
-        const strings = new Set<string>();
-        for (const s of out) for (const x of [s.label, s.hero && s.unit ? `${s.hero} ${s.unit}` : s.hero, ...(s.rows ?? []).map((r: string[]) => r.filter(Boolean).join(' ')), ...(s.foot ?? []), s.demo ? FIXED.demo : '']) if (x) strings.add(x);
-        for (let n = 1; n <= 21; n++) strings.add(PARTS[n][0]);
-        for (const L of Object.values(LIQUIDS)) strings.add(`${L.key}  ${L.name}`);
-        INSIDE_LINES.forEach((l) => strings.add(l)); strings.add(FIXED.concept); strings.add(FIXED.surface);
-        return { screens: out.length, strings: [...strings] };
-      },
-      ui: () => ({ say: document.getElementById('ui-say')?.textContent ?? '', callouts: ui.calloutsOn ? ui.calloutRects() : [], insets: ui.insets(), holo: hud.holoOpacity > 0.5 ? hud.rect : null }),
-      labelText: () => [...hud.labels.values()].filter((l) => l.opacity > 0.5).map((l) => (l as any).key as string),
-    };
-  }
+  (window as any).__sb = {
+    ready: true, mode: 'webgl', tier,
+    progress: () => progress,
+    dpr: () => dpr,
+    goTo: (p: number) => { goTo(p, true); st.refresh(); ScrollTrigger.update(); },
+    rects: () => ({
+      copy: copies.map((c) => { const r = c.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, o: +getComputedStyle(c).opacity }; }),
+      callouts: callouts.map((c) => { const r = c.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, o: +getComputedStyle(c).opacity }; }),
+      proj: (() => { const r = proj.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, o: +getComputedStyle(proj).opacity }; })(),
+      bottle: (() => { const b = new THREE.Box3().setFromObject(bottle.model); const pts = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => toScreen(new THREE.Vector3(k & 1 ? b.max.x : b.min.x, k & 2 ? b.max.y : b.min.y, k & 4 ? b.max.z : b.min.z)));
+        const xs = pts.map((q2) => q2.x), ys = pts.map((q2) => q2.y); return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) }; })(),
+    }),
+    drag: (dx: number) => { userYaw += dx * 0.009; releasedAt = performance.now(); scrollSinceRelease = false; },
+    yaw: () => userYaw,
+  };
 }
-
-boot().catch((e) => { console.error(e); showFallback('error'); });

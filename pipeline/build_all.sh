@@ -7,7 +7,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 python3 pipeline/export_geo.py
 python3 pipeline/oled_ui.py ui
+python3 pipeline/oled_launch.py ui
 python3 pipeline/build_glb.py
+python3 pipeline/patch_glb.py
 rm -rf preview/tex && python3 pipeline/glb2ext.py SmartBottle.glb preview
 python3 pipeline/web_images.py
 python3 pipeline/make_kit.py

@@ -1,100 +1,66 @@
-# SMART BOTTLE: the object is the interface
+# Launch site
 
-A single-page WebGL site whose whole interface is the SmartBottle model (build spec: `../SITE_PROMPT.md`).
-There is no page: a bottle in a void, operated by twisting, gripping, pouring and taking it apart.
+A single scroll-driven page: one three.js r160 scene of the patched `SmartBottle.glb`, choreographed through six acts by
+scroll (Lenis smooth scroll → GSAP ScrollTrigger progress → `src/choreo.ts`). There are no visible controls apart from two
+header links and the Reserve form. When the page is idle, the bottle turns slowly back and forth. Visitors can drag the
+bottle to look at it from another angle; it eases back to the scroll pose once they scroll again or let go for 1.6 s.
 
 ## Run
 
 ```bash
 cd site
 npm install
-npm run models          # SmartBottle.glb -> public/models/bottle.{hi,lo}.glb + manifest.json, renders -> public/img
+npm run models          # SmartBottle.glb -> public/models/bottle.{hi,lo}.glb + manifest.json; also env/, oled/, img/
 npm run dev             # http://localhost:5173
-npm run build           # dist/ (runs `models` if missing), then prints sizes against the budgets
+npm run build           # tsc + vite build -> dist/, then sizes against budgets (exit 1 if over)
 ```
 
-`npm run build` type-checks (`tsc --noEmit`), bundles with Vite, and runs `scripts/sizes.mjs`, which exits 1 if JS (gzip)
-or a model tier is over budget.
+Settings, read at build time from `site/.env` or the shell (see `.env.example`):
+
+| Variable | Effect |
+|---|---|
+| `BRAND_NAME` | Wordmark, title, OG tags. Default `[BRAND NAME]` (placeholder). |
+| `SITE_URL` | Absolute URL ending in `/`, so `og:image` is absolute. Empty = relative path; crawlers may ignore it. |
+| `WAITLIST_ENDPOINT` | Reserve form posts JSON `{ email, source: 'launch_page' }` here. **Empty = the address is kept only in the visitor's own browser (localStorage) and never reaches you.** The build prints a warning while it is empty. |
 
 ## Deploy
 
-`dist/` is static and uses relative paths (`base: './'`), so it works from any static host or sub-path
-(Netlify, Vercel, GitHub Pages, S3). Serve `.glb` as `model/gltf-binary`. No server code.
+`dist/` is static and uses relative paths. Serve `.glb` as `model/gltf-binary` and `.hdr` as `application/octet-stream`.
 
-Conversion endpoint (owner decision, SITE_PROMPT §17.1): set `VITE_FORM_ENDPOINT` (copy `.env.example` to `.env`, or export it) (any form service that
-accepts a POST with an `email` field) and rebuild. While it is empty, the PAIR form is a **demo**: with JavaScript it
-shows `PAIRED · DEMO · NOTHING WAS SENT` and makes no request; without JavaScript the form is disabled and labelled.
+## The six acts (`src/choreo.ts`)
 
-### claude.ai artifact (§17.2 option B)
+| Act | Scroll | What moves |
+|---|---|---|
+| 1 Hero | 0–16% | 3/4 pose on the dock (rx 0.08, ry −0.40), micro-drift, cyan beam to the round OLED projection |
+| 2 Crown | 16–34% | 42° macro on the cap; bezel turns +30°; screen fades telemetry → fueling → recovery; beam fades out |
+| 3 Grip | 34–50% | Close on the body facet: titanium BIA strips and the thumb pad |
+| 4 Anatomy | 50–74% | All 21 parts separate along the `Explode` clip, 6 callouts with SVG leaders, then reassemble |
+| 5 Base | 74–88% | Parts #1–#4 open (clip offsets × 1.6) under a slightly raised camera |
+| 6 Specs | 88–100% | Bottle back on the dock (ry −0.65) beside the spec list and the Reserve form |
 
-```bash
-npm run artifact        # dist-artifact/: the same site, shaped for the artifact host
-cd ../tests && node site_artifact.js   # serves it the way that host does (skeleton wrap + strict CSP) and checks it
-```
+On phones (< 900 px) the bottle is framed between the header and the top of the copy panel (upper 56%); the copy sits in
+the lower 44% over the gradient mask.
 
-The host differs from a static host in five ways, and the artifact build handles each:
-- **No `.glb` files:** the models ship as `bottle.{hi,lo}.glb.wasm`. The bytes are the same; the loader only reads bytes.
-- **No WASM compile:** the models are built without meshopt (`build_models.mjs --no-meshopt`). The decoder is loaded only
-  when a file uses it. The cost is size: hi is 4.40 MB and lo is 3.69 MB, against 2.03 / 1.31 MB with meshopt.
-- **No `blob:`/`data:` fetches:** GLB textures are decoded straight from the buffer with `createImageBitmap`
-  (`src/gltfImages.ts`, used in both builds). three's default path would `fetch()` a `blob:` URL.
-- **Fonts may only be `data:` URIs:** the woff2 faces are inlined, and the stylesheet goes inline in the page.
-- **Only a plain `#name` reaches the page:** links are `#grip` and `#anatomy-18`, and both forms are read. Unknown hashes
-  (the host's own, e.g. `#sidebar`) are ignored, so the 404 state does not exist in this build.
-
-The host wraps the page in its own `<!doctype>`/`<head>`/`<body>`, so `scripts/artifact.mjs` strips those tags.
-
-## Controls
-
-| Verb | Mouse / trackpad | Touch | Keyboard |
-|---|---|---|---|
-| Twist the dial (8 detents) | wheel / trackpad scroll; horizontal drag on the cap | two-finger rotate; horizontal swipe on the cap | ← → |
-| Jump to a detent | | | 1–8 |
-| Open / select (flip button) | click the latch or the cap | tap the cap | Enter, Space |
-| Back | | | Esc |
-| Orbit | drag the body | one-finger drag | |
-| Zoom (clamped) | ctrl + wheel (pinch) | pinch | |
-| GRIP / SWEAT scan | press and hold the strips / pad | hold | hold Space, or Enter once |
-| Pour | drag a liquid into the neck; drag the lid down to empty | same | 1 water, 2 electrolyte, 3 protein, 0 empty |
-| Explode (ANATOMY) | vertical drag | vertical drag | E, ↑ ↓ |
-| Part fly-to | click a part | tap a part | Tab to a part, Enter |
-| Sound (off by default) | the speaker icon on the screen | tap the icon | M |
-| Reset | | | R |
-| Wake from OFF | click | tap | any key |
-
-Every verb also has a real `<button>` in the DOM mirror (`index.html`), which is the screen-reader path, the
-crawlable content and the no-WebGL page. A keyboard-focused mirror control shows as a chip, and the light ring brightens.
-
-Deep links: `#/`, `#/grip`, `#/sweat`, `#/pour`, `#/anatomy`, `#/anatomy/1` … `#/anatomy/21`, `#/inside`, `#/pair`, `#/off`.
-Anything else is the 404 state. `?tier=high|med|low` forces a quality tier; `?test` exposes `window.__sb` for the tests.
-
-## Architecture
+## Files
 
 ```
-index.html        fallback page + a11y mirror + crawlable copy (one document for all three)
-src/main.ts       boot, quality tiers, dock-charge loader (real byte progress), selective bloom, frame loop
-src/state.ts      typed FSM: states, verbs, hash/history, screens, titles, announcements, idle/away
-src/input.ts      pointer / touch / wheel / keys / device tilt -> verbs
-src/bottle.ts     GLB parts by name, explode clip, lid rig, picking, x-ray, rim highlight, dimming, effects
-src/oled.ts       the cap screen as a live CanvasTexture (Inter, tabular numerals, vector glyphs)
-src/hud.ts        the projection (§6) and 3D-anchored labels, an orthographic pass in CSS px
-src/liquid.ts     vessel profile measured from P8 by ray casts, fill-plane liquid, wobble, x-ray / rim shader
-src/rings.ts      #17 / #20 light-blade pattern shader (fill, spin, tick, gaze)
-src/rig.ts        camera springs, orbit, zoom, the INSIDE dive path
-src/chrome.ts     live title, live favicon, sensor-light cursor
-src/a11y.ts       mirror wiring, throttled live region
-src/audio.ts      opt-in Web Audio (generated, −18 dBFS)
-src/fallback.ts   no-WebGL / failed load / lost context
-src/copy.ts       every visible string (word budget is checked in one place)
-src/sources.ts    the three liquids in POUR
+index.html        all copy (single source; also the no-JS / no-WebGL page with the 4 renders)
+src/main.ts       renderer, lights, loading curtain, Lenis + ScrollTrigger, drag, overlays, adaptive DPR
+src/choreo.ts     the timeline: poses per act and every opacity / weight as a pure function of progress
+src/bottle.ts     parts, explode offsets, OLED crossfade shader, bezel, additive ring halos
+src/form.ts       Reserve form
+src/styles.css    tokens and layout
+scripts/          build_models.mjs (model tiers), sizes.mjs (budgets + endpoint warning)
 ```
+
+`?tier=hi|lo` forces a model tier, `?nogl` forces the fallback page, `?test` is used by the tests (`window.__sb`),
+`?fixdpr` turns off adaptive DPR.
 
 ## Tests
 
 ```bash
 cd site && npm run build
-cd ../tests && npm install && node site.js --shots   # screenshots -> tests/out/site/
+cd ../tests && npm install && node site.js --shots    # screenshots -> tests/out/site/
 ```
 
-Headless Chromium renders with SwiftShader (software). Its frame rates are **not** performance evidence; real-device
-performance is unproven until it is measured on hardware (SITE_PROMPT §15).
+Headless Chromium renders with SwiftShader, so its frame rates are not evidence of real-device performance.

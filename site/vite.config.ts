@@ -1,22 +1,27 @@
 import { defineConfig, loadEnv } from 'vite';
 import path from 'node:path';
 
-// base './' so site/dist works from any static host path (SITE_PROMPT §13 hosting).
+// base './' so site/dist works from any static host path.
+// Build-time settings (site/.env or the shell): BRAND_NAME, SITE_URL (absolute, ends with '/', for og:image),
+// WAITLIST_ENDPOINT (POST JSON { email, source }).
 export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, process.cwd(), 'VITE_');
-  const endpoint = env.VITE_FORM_ENDPOINT || '';
+  const env = loadEnv(mode, process.cwd(), ['VITE_', 'WAITLIST_', 'BRAND_', 'SITE_']);
+  const brand = env.BRAND_NAME || '[BRAND NAME]';
+  const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   return {
     base: './',
+    envPrefix: ['VITE_', 'WAITLIST_'],
     server: { fs: { allow: [path.resolve(__dirname, '..')] } },
-    // artifact mode inlines the woff2 faces (≤ 28 KB each): that host may refuse font files that are not data: URIs
-    build: { target: 'es2022', assetsInlineLimit: mode === 'artifact' ? 28000 : 0, chunkSizeWarningLimit: 900, reportCompressedSize: true },
+    build: { target: 'es2022', assetsInlineLimit: 0, chunkSizeWarningLimit: 900, reportCompressedSize: true },
     plugins: [{
-      name: 'pair-endpoint',
-      // No endpoint configured = demo form: nothing is sent; the no-JS form is disabled instead of posting nowhere.
+      name: 'launch-html',
       transformIndexHtml(html: string) {
+        const ep = env.WAITLIST_ENDPOINT;
         return html
-          .replace('__FORM_ACTION__', endpoint ? `action="${endpoint}" method="post"` : 'data-demo="1"')
-          .replace('__FORM_DISABLED__', endpoint ? '' : 'disabled');
+          .replaceAll('%BRAND%', esc(brand))
+          .replaceAll('%SITE_URL%', esc(env.SITE_URL || ''))
+          // no JS: post the form straight to the endpoint, or keep it inert when there is none
+          .replace('%FORM_ATTRS%', ep ? `action="${esc(ep)}" method="post"` : 'action="#act-reserve"');
       },
     }],
   };

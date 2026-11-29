@@ -16,3 +16,5 @@ site/public/models/
 tests/out/
 site/public/img/
 site/.env
+site/public/env/
+site/public/oled/

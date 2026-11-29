@@ -72,6 +72,8 @@ export class Hud {
   holoOpacity = 0; holoWanted = false;
   readonly center = new THREE.Vector2(); D = 340;
   oledDiameter = 0;
+  /** CSS px of the top bar and dock (ui.ts): the projection stays between them. */
+  insets = { top: 0, bottom: 0 };
 
   constructor(holoTex: THREE.Texture) {
     this.holoMat = new THREE.MeshBasicMaterial({ map: holoTex, transparent: true, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, toneMapped: false, opacity: 0 });
@@ -109,9 +111,10 @@ export class Hud {
     const facing = new THREE.Vector3().subVectors(cam.position, capCentre).normalize().y;   // screen is horizontal
     const readable = this.oledDiameter * Math.max(facing, 0) >= READ_DIAMETER && !!c && c.x > 0 && c.x < this.w && c.y > 0 && c.y < this.h;
     this.holoWanted = need && !readable;
-    this.D = Math.round(Math.min(Math.max(Math.min((portrait ? 0.4 : 0.46) * this.h, 0.88 * this.w, 400), 320), this.w - 24));
-    if (portrait) this.center.set(this.w / 2, Math.max(16, 0.02 * this.h) + this.D / 2);
-    else this.center.set(Math.min(this.w * 0.7, this.w - 24 - this.D / 2), this.h * 0.44);
+    this.D = Hud.diameter(this.w, this.h, portrait, this.insets);
+    const { top, bottom } = this.insets;
+    if (portrait) this.center.set(this.w / 2, top + 8 + this.D / 2);
+    else this.center.set(Math.min(this.w * 0.7, this.w - 24 - this.D / 2), top + (this.h - top - bottom) * 0.46);
     // cone from the cap to the near edge of the projection
     const pos = this.coneGeo.getAttribute('position') as THREE.BufferAttribute;
     const toHud = (x: number, y: number) => [x - this.w / 2, this.h / 2 - y, 0];
@@ -131,6 +134,13 @@ export class Hud {
     this.backing.position.set(hx, hy, 0); this.backing.scale.setScalar(this.D);
   }
 
+  /** Projection diameter: legible (≥ READ_DIAMETER where the screen allows) but never over the top bar or the dock. */
+  static diameter(w: number, h: number, portrait: boolean, ins: { top: number; bottom: number }) {
+    const free = h - ins.top - ins.bottom - 16;
+    const want = Math.max(Math.min((portrait ? 0.4 : 0.46) * h, 0.88 * w, 400), READ_DIAMETER);
+    return Math.round(Math.max(160, Math.min(want, w - 24, portrait ? free * 0.55 : free)));
+  }
+
   update(dt: number, reduced: boolean) {
     const goal = this.holoWanted ? 1 : 0;
     const step = dt / 0.2;   // 200 ms fade (§6)
@@ -143,6 +153,6 @@ export class Hud {
     for (const l of this.labels.values()) l.update(dt);
   }
 
-  /** CSS-px rect of the projection (the PAIR form is pinned under its text). */
+  /** CSS-px rect of the projection. */
   get rect() { return { x: this.center.x - this.D / 2, y: this.center.y - this.D / 2, d: this.D }; }
 }

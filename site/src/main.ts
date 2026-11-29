@@ -20,7 +20,9 @@ import { A11y } from './a11y';
 import { LostSignal, showFallback, webglAvailable } from './fallback';
 import { Telemetry } from './telemetry';
 import { Sources } from './sources';
-import { FIXED, INSIDE_LINES, LIQUIDS, LiquidId, PARTS } from './copy';
+import { CHAPTERS, FIXED, INSIDE_LINES, LIQUIDS, LiquidId, PARTS } from './copy';
+import { Ui, titleCase, type Callout } from './ui';
+import type { Hit } from './bottle';
 import { Spring } from './spring';
 
 type Tier = 'high' | 'med' | 'low';
@@ -156,6 +158,14 @@ async function boot() {
     machine.dispatch(v);
   };
   const a11y = new A11y((v) => mirrorDispatch(v), (n) => { if (machine.id === 'C4') machine.dispatch({ v: 'HOVER_PART', n }); }, (on) => { kbdFocus = on; });
+  // the clarity layer is the one set of visible controls in WebGL mode; the mirror stays as the plain page / crawlable copy
+  const mirror = document.getElementById('mirror')!; mirror.inert = true;
+  const ui = new Ui({
+    dispatch: (v) => { if (v.v === 'EXPLODE' && input) input.explodeGoal = v.t < 0 ? 0 : v.t; if (v.v === 'SOUND' || v.v === 'OPEN') machine.input(); mirrorDispatch(v); },
+    touch: coarse, form, focusChange: (on) => { kbdFocus = on; },
+    hover: (n) => { if (ready && machine.id === 'C4') machine.dispatch({ v: 'HOVER_PART', n }); },
+  });
+  let insetKey = '';
   let gestured = false;
   function dispatch(v: Verb) {
     if (!ready) { if (v.v === 'SELECT' || v.v === 'TWIST' || v.v === 'BACK' || v.v === 'WAKE') machine.skipIntro = true; return; }
@@ -166,7 +176,27 @@ async function boot() {
   const ray = new THREE.Raycaster();
   const ndc = (x: number, y: number) => new THREE.Vector2(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1);
   const neckWorld = () => bottle.root.localToWorld(new THREE.Vector3(0, 0.236, 0));
-  new Input({
+  const hintFor = (hit: Hit | null, src: LiquidId | null): string | null => {
+    if (!ready) return null;
+    if (src) return `Drag ${LIQUIDS[src].name.toLowerCase()} into the bottle`;
+    if (!hit) return null;
+    const capish = hit.region === 'cap' || hit.region === 'button';
+    switch (machine.id) {
+      case 'S1':
+        if (capish) return machine.detent ? `Click to open ${CHAPTERS[machine.detent].title}` : 'Scroll to turn the ring';
+        if (hit.region === 'strips') return 'Click to scan your grip';
+        if (hit.region === 'pad') return 'Click to read sweat';
+        return 'Drag to turn the bottle';
+      case 'C1': return hit.region === 'strips' ? 'Press and hold' : 'Drag to turn the bottle';
+      case 'C2': return hit.region === 'pad' ? 'Press and hold' : 'Drag to turn the bottle';
+      case 'C3': return capish ? 'Drag down to pour it out' : 'Drag to turn the bottle';
+      case 'C4': return machine.part === hit.part ? `${hit.part} ${titleCase(PARTS[hit.part][0])}` : `${hit.part} ${titleCase(PARTS[hit.part][0])} · click to inspect`;
+      case 'C7': return 'Click to turn on';
+      case 'E404': return capish ? 'Click to go home' : null;
+    }
+    return null;
+  };
+  const input = new Input({
     el: canvas,
     state: () => machine.id,
     pick: (x, y) => { if (!ready) return null; ray.setFromCamera(ndc(x, y), rig.cam); return bottle.pick(ray); },
@@ -179,6 +209,8 @@ async function boot() {
     dropSource: (id, x, y) => { const ok = sources.drop(id, x, y, neckWorld(), rig.cam, innerWidth, innerHeight); if (ok) dispatch({ v: 'POUR', liquid: id }); return ok; },
     pointer: (x, y, speed) => { chrome.pointer(x, y); tel.pointerSpeed = speed; pointerAt.set(x, y); hasPointer = true; },
     dispatch,
+    hover: (hit, x, y, src) => { ui.hint(x, y, ui.over ? null : hintFor(hit, src)); html.classList.toggle('ui-hover', ui.over); },
+    help: () => ui.toggleHelp(!ui.helpOpen), blocked: () => ui.helpOpen,
     firstGesture: () => {
       gestured = true;
       const DOE = (window as any).DeviceOrientationEvent;
@@ -248,6 +280,7 @@ async function boot() {
   } catch (err) {
     console.warn('model load failed', err);
     renderer.setAnimationLoop(null); renderer.dispose();
+    ui.destroy(); mirror.inert = false;
     return showFallback('model');
   }
   await fontsP;
@@ -300,6 +333,14 @@ async function boot() {
       // the lid ring looks toward the pointer (the #12 lens it stands in for is enclosed in the lid)
       if (hasPointer) { ray.setFromCamera(ndc(pointerAt.x, pointerAt.y), rig.cam); const p = new THREE.Vector3(); if (ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.245), p)) { const l = bottle.root.worldToLocal(p); bottle.rings.gaze = Math.atan2(-l.x, l.z); } }
     }
+    // the clarity layer: what you can do now, then keep the bottle and the projection clear of it
+    ui.update(uiView(t, now));
+    const ins = ui.insets(); const ik = `${ins.top}|${ins.bottom}|${innerWidth}|${innerHeight}`;
+    if (ik !== insetKey) {
+      const first = !insetKey; insetKey = ik;
+      rig.insets = ins; hud.insets = ins; rig.holoBand = Hud.diameter(innerWidth, innerHeight, true, ins) + 16;
+      rig.frame(first, true);
+    }
     rig.update(dt);
     sources.show = machine.id === 'C3'; sources.update(dt);
     // OLED: upright for the viewer whatever the bottle's yaw (the screen is a display, it can rotate its UI)
@@ -311,12 +352,12 @@ async function boot() {
     if (ready) {
       const capC = bottle.root.localToWorld(new THREE.Vector3(0, 0.2542, 0));
       if (machine.id === 'C4') bottle.partCenter(18, capC);
-      holoNeed.v = oled.required && machine.id !== 'C5';
+      holoNeed.v = oled.required && machine.id !== 'C5' && !(machine.id === 'C4' && !machine.part);   // the exploded view's labels use both sides
       hud.layout(rig.cam, capC, 0.0233, holoNeed.v, rig.portrait);
     }
     hud.update(dt, reduced);
     labels(dt, t);
-    pinForm();
+    callouts();
     chrome.dim = machine.id === 'C7'; chrome.frame(dt);
     chrome.update(now, machine.title(t), bottle.liquid ? bottle.liquid.level.x : byteP, machine.id === 'C7' || machine.id === 'S0' && byteP < 0.02);
     a11y.current(machine.chapter ?? 'none');
@@ -361,14 +402,10 @@ async function boot() {
   // ----- HUD labels: parts (C4), liquids (C3), floating copy (C5), the persistent CONCEPT · DEMO DATA tag
   function labels(_dt: number, _t: number) {
     const W = innerWidth, H = innerHeight;
-    const tag = hud.label('concept');
-    tag.set([{ t: FIXED.concept, color: '#A9B0BA', size: 17, weight: 600, track: 0.06 }]);
-    tag.goal = ready && machine.id !== 'C7' && machine.id !== 'S0' ? 1 : 0;
-    tag.place(16, H - 28, W, H, 'left');
-    if (!ready) return;
+    if (!ready) return;   // (the CONCEPT · DEMO DATA tag lives in the top bar now)
     // part label
     const pl = hud.label('part');
-    const n = machine.id === 'C4' ? machine.hover || machine.part : 0;
+    const n = machine.id === 'C4' && machine.part ? machine.hover || machine.part : 0;   // the overview has its callouts
     if (n) {
       pl.set([{ t: PARTS[n][0], color: '#00E5FF', track: 0.06 }]);   // number + function are on the projection
       const p = hud.project(bottle.partCenter(n), rig.cam);
@@ -393,20 +430,32 @@ async function boot() {
       if (p) l.place(Math.max(l.cssW / 2 + 8, Math.min(p.x, W - l.cssW / 2 - 8)), p.y, W, H, 'center');
       l.goal = machine.id === 'C5' && rig.diveP > 0.9 && !!p ? 1 : 0;
     });
-    const hint = hud.label('inside-hint'); hint.set([{ t: FIXED.surface, color: '#00E5FF', track: 0.08 }], 'center');
-    hint.place(W / 2, H - 64, W, H, 'center'); hint.goal = machine.id === 'C5' && rig.diveP > 0.9 ? 1 : 0;
+    // (ESC TO SURFACE is the guide's Surface button now)
   }
 
-  // ----- PAIR: the one DOM control, pinned under the projection's text every frame
-  function pinForm() {
-    const on = ready && machine.id === 'C6' && machine.pair !== 'sent' && machine.pair !== 'demo';
-    form.classList.toggle('pinned', on);
-    if (!on) return;
-    const r = hud.holoOpacity > 0.5 ? hud.rect : null;
-    let x: number, y: number, w: number;
-    if (r) { w = r.d * 0.7; x = r.x + (r.d - w) / 2; y = r.y + r.d * 0.6; }
-    else { const p = hud.project(bottle.root.localToWorld(new THREE.Vector3(0, 0.2542, 0)), rig.cam) ?? new THREE.Vector2(innerWidth / 2, innerHeight / 2); w = Math.max(240, hud.oledDiameter * 0.7); x = p.x - w / 2; y = p.y + 8; }
-    form.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)`; form.style.width = `${Math.round(w)}px`;
+  // ----- the clarity layer's view of the machine
+  function uiView(t: number, now: number) {
+    const m = machine; const hold = m.hold ? { part: m.hold.part, p: Math.min((now - m.hold.start) / m.hold.dur, 1) } : null;
+    const hr = m.holdResult && now - m.holdResult.at < 1800 ? m.holdResult.kind : null;
+    return {
+      id: m.id, detent: m.detent, part: m.part, hover: m.hover, loading: byteP, hold, holdResult: hr, holdDone: m.holdDone,
+      pour: m.pourState.kind, reading: m.pourState.kind !== 'empty' && t - m.pourState.at < 1.2, exploded: bottle.explode.target > 0.5,
+      pair: m.pair, thirsty: m.thirsty, sound: sound.on, diving: rig.diveP, ready,
+    };
+  }
+
+  // ----- exploded view: all 21 parts labelled, leaders to each part (both sides, so the projection steps aside)
+  const axisPt = new THREE.Vector3(); const right = new THREE.Vector3();
+  function callouts() {
+    const on = ready && machine.id === 'C4' && !machine.part && bottle.explode.target > 0.5 && bottle.explode.x > 0.85;
+    if (!on) { ui.callouts(null, 0, 0, { top: 0, bottom: 0 }); return; }
+    const pts: Callout[] = [];
+    for (let n = 1; n <= 21; n++) { const p = hud.project(bottle.partCenter(n), rig.cam); if (p) pts.push({ n, x: p.x, y: p.y }); }
+    bottle.root.localToWorld(axisPt.set(0, 0.2, 0));
+    const a = hud.project(axisPt, rig.cam); right.setFromMatrixColumn(rig.cam.matrixWorld, 0).multiplyScalar(0.05);
+    const e = hud.project(axisPt.clone().add(right), rig.cam);
+    if (!a || !e) { ui.callouts(null, 0, 0, { top: 0, bottom: 0 }); return; }
+    ui.callouts(pts, a.x, Math.abs(e.x - a.x), { top: rig.insets.top + 8, bottom: innerHeight - rig.insets.bottom - 8 });
   }
 
   // ----- test hooks (only with ?test)
@@ -448,6 +497,7 @@ async function boot() {
         INSIDE_LINES.forEach((l) => strings.add(l)); strings.add(FIXED.concept); strings.add(FIXED.surface);
         return { screens: out.length, strings: [...strings] };
       },
+      ui: () => ({ say: document.getElementById('ui-say')?.textContent ?? '', callouts: ui.calloutsOn ? ui.calloutRects() : [], insets: ui.insets(), holo: hud.holoOpacity > 0.5 ? hud.rect : null }),
       labelText: () => [...hud.labels.values()].filter((l) => l.opacity > 0.5).map((l) => (l as any).key as string),
     };
   }

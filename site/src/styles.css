@@ -50,16 +50,9 @@ body { margin: 0; background: var(--void); }
 .gl #mirror :is(h1, h2, p, label, span, figure, button, input) { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* keyboard focus on a mirror control: shown as an OLED-styled chip (the light ring highlights too) */
 .gl #mirror button:focus-visible { position: fixed; left: 50%; bottom: 64px; transform: translateX(-50%); width: auto; height: auto; clip-path: none; overflow: visible; padding: 10px 18px; margin: 0; background: rgba(0, 0, 0, 0.86); color: var(--signal); border: 1px solid var(--signal); border-radius: 999px; font: 700 15px Inter, system-ui, sans-serif; letter-spacing: 0.06em; text-transform: uppercase; outline: 2px solid var(--signal); outline-offset: 3px; z-index: 20; }
-/* C6 PAIR: the one visible DOM control, pinned under the projection by main.ts every frame */
-.gl #mirror #pair-form.pinned { position: fixed; left: 0; top: 0; width: 280px; height: auto; z-index: 15; will-change: transform; }
-.gl #mirror #pair-form.pinned fieldset { position: static; width: 100%; height: auto; display: flex; flex-wrap: nowrap; gap: 8px; overflow: visible; }
-.gl #mirror #pair-form.pinned :is(input, button) { position: static; width: auto; height: auto; margin: 0; clip-path: none; overflow: visible; white-space: nowrap; }
-.gl #mirror #pair-form.pinned input { flex: 1 1 auto; padding: 10px 14px; border: 1px solid rgba(0, 229, 255, 0.5); }
-.gl #mirror #pair-form.pinned button { padding: 10px 16px; border: 1px solid var(--action); }
-.gl #mirror #pair-form.pinned button:focus-visible { position: static; transform: none; background: var(--action); color: #000; }
-
 /* sensor-light cursor (§2.6), fine pointers only */
-.gl.sensor-cursor body, .gl.sensor-cursor #gl { cursor: none; }
+.gl.sensor-cursor #gl { cursor: none; }
+.gl.ui-hover #cursor { display: none; }
 .gl #cursor { display: block; position: fixed; inset: 0; pointer-events: none; z-index: 30; }
 .gl #cursor i, .gl #cursor b { position: absolute; left: 0; top: 0; border-radius: 50%; will-change: transform; }
 .gl #cursor i { width: 6px; height: 6px; margin: -3px 0 0 -3px; background: var(--signal); box-shadow: 0 0 8px rgba(0, 229, 255, 0.8); }
@@ -77,3 +70,106 @@ body { margin: 0; background: var(--void); }
 .gl #lost:not([hidden]) { display: grid; place-items: center; position: fixed; inset: 0; background: #000; z-index: 40; }
 #lost button { background: #000; color: var(--signal); border: 1px solid var(--signal); border-radius: 999px; padding: 14px 22px; font: 700 16px Inter, system-ui, sans-serif; letter-spacing: 0.1em; cursor: pointer; }
 #lost button:focus-visible { outline: 2px solid var(--signal); outline-offset: 3px; }
+
+/* ---------- clarity layer (src/ui.ts): top bar, guide, chapter bar, help, exploded-view callouts ---------- */
+#ui { display: none; }
+.gl #ui { display: block; position: fixed; inset: 0; z-index: 13; pointer-events: none; font: 600 15px/1.4 Inter, system-ui, sans-serif; color: var(--text); cursor: auto;
+  --panel: rgba(7, 9, 12, 0.84); --edge: rgba(255, 255, 255, 0.12); --gut-l: max(16px, env(safe-area-inset-left, 0px)); --gut-r: max(16px, env(safe-area-inset-right, 0px)); }
+#ui button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#ui button:focus-visible, #ui input:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+#ui button:disabled { cursor: default; opacity: 0.45; }
+#ui svg { width: 20px; height: 20px; flex: none; }
+#ui kbd { font: 700 11px/1 Inter, system-ui, sans-serif; color: var(--mute); border: 1px solid var(--edge); border-radius: 4px; padding: 2px 4px; margin-left: 4px; }
+
+.ui-top { position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: calc(env(safe-area-inset-top, 0px) + 12px) var(--gut-r) 0 var(--gut-l); }
+.ui-top .brand { display: grid; line-height: 1.2; pointer-events: none; }
+.ui-top .brand b { font-weight: 800; font-size: 14px; letter-spacing: 0.16em; }
+.ui-top .brand span { font-size: 12px; color: var(--mute); letter-spacing: 0.04em; }
+.ui-top .tools { display: flex; gap: 8px; pointer-events: auto; }
+.ui-top .tool { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border-radius: 999px; background: var(--panel); border: 1px solid var(--edge); font-size: 14px; }
+.ui-top .tool[aria-pressed="true"] { color: var(--signal); border-color: rgba(0, 229, 255, 0.5); }
+.ui-top .tool:hover { border-color: rgba(255, 255, 255, 0.3); }
+
+.ui-dock { position: absolute; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 10px;
+  padding: 0 var(--gut-r) calc(env(safe-area-inset-bottom, 0px) + 14px) var(--gut-l); }
+.guide { pointer-events: auto; width: min(100%, 820px); box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px;
+  padding: 10px 10px 10px 18px; background: var(--panel); border: 1px solid var(--edge); border-radius: 18px; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.guide.has-back { padding-left: 10px; }
+.guide .say { flex: 1 1 280px; min-width: 0; margin: 0; font-size: 15px; text-wrap: pretty; }
+.guide .acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+#ui .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 42px; padding: 0 18px; border-radius: 999px;
+  background: #11151A; border: 1px solid var(--edge); font-weight: 700; font-size: 14px; letter-spacing: 0.01em; white-space: nowrap; }
+#ui .btn:hover { border-color: rgba(255, 255, 255, 0.32); background: #161B21; }
+#ui .btn.primary { background: var(--signal); color: #00151A; border-color: var(--signal); }
+#ui .btn.primary:hover { background: #5FF0FF; }
+#ui .btn.back { padding: 0 14px; color: var(--text); }
+#ui .btn.back[hidden] { display: none; }
+#ui .btn.hold { position: relative; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; }
+#ui .btn.hold::before { content: ""; position: absolute; inset: 0; background: rgba(0, 0, 0, 0.22); transform-origin: left; transform: scaleX(var(--p, 0)); }
+#ui .form-slot { flex: 1 1 100%; }
+#ui #pair-form.on fieldset { border: 0; padding: 0; margin: 0; display: flex; gap: 8px; flex-wrap: wrap; }
+#ui #pair-form.on label { flex-basis: 100%; font-size: 13px; color: var(--mute); }
+#ui #pair-form.on input { flex: 1 1 200px; min-width: 0; min-height: 42px; box-sizing: border-box; background: #000; color: var(--text); border: 1px solid rgba(0, 229, 255, 0.5); border-radius: 999px; padding: 0 16px; font: 600 16px Inter, system-ui, sans-serif; }
+#ui #pair-form.on button { min-height: 42px; padding: 0 20px; border-radius: 999px; background: var(--action); color: #000; border: 1px solid var(--action); font-weight: 800; letter-spacing: 0.06em; }
+#ui #pair-form.on .demo-note { display: block; margin: 6px 0 0; font-size: 13px; color: var(--mute); }
+
+.rail { pointer-events: auto; display: flex; align-items: center; gap: 6px; max-width: 100%; min-width: 0; }
+.rail ol { display: flex; flex: 0 1 auto; gap: 2px; margin: 0; padding: 4px; list-style: none; overflow-x: auto; scrollbar-width: none; min-width: 0; scroll-snap-type: x proximity;
+  background: var(--panel); border: 1px solid var(--edge); border-radius: 999px; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.rail ol::-webkit-scrollbar { display: none; }
+.rail li { flex: none; scroll-snap-align: center; }
+.rail .chip { min-height: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--mute); font-size: 13px; font-weight: 700; letter-spacing: 0.04em; white-space: nowrap; }
+.rail .chip .k { font-size: 11px; font-weight: 600; margin-right: 6px; opacity: 0.7; font-variant-numeric: tabular-nums; }
+.rail .chip:hover:not([aria-current]) { color: var(--text); background: rgba(255, 255, 255, 0.06); }
+.rail .chip[aria-current] { background: var(--signal); color: #00151A; }
+.rail .chip.preview { color: var(--signal); box-shadow: inset 0 0 0 1.5px var(--signal); }
+.rail .step { display: grid; place-items: center; width: 42px; height: 42px; flex: none; padding: 0; border-radius: 50%; background: var(--panel); border: 1px solid var(--edge); }
+.rail .step:hover:not(:disabled) { border-color: rgba(255, 255, 255, 0.32); }
+
+/* exploded view: one label per part, leaders to the part */
+.callouts { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 200ms ease; }
+.callouts.on { opacity: 1; }
+.callouts[hidden] { display: block; visibility: hidden; }
+.callouts .leaders { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.callouts line { stroke: rgba(0, 229, 255, 0.4); stroke-width: 1; }
+.callouts line.on { stroke: var(--signal); stroke-width: 1.5; }
+.callouts circle { fill: rgba(0, 229, 255, 0.75); }
+.callouts circle.on { fill: #fff; }
+.callout { position: absolute; left: 0; top: 0; pointer-events: auto; display: flex; align-items: baseline; gap: 6px; text-align: left;
+  padding: 4px 9px; border-radius: 7px; background: rgba(0, 0, 0, 0.74); border: 1px solid rgba(0, 229, 255, 0.28); font-size: 12.5px; line-height: 1.25; font-weight: 700; will-change: transform; }
+.callout .num { color: var(--signal); font-variant-numeric: tabular-nums; min-width: 1.3em; }
+.callout:hover, .callout.on, .callout:focus-visible { border-color: var(--signal); background: #00161C; color: #fff; }
+
+/* pointer hint */
+.hint { position: absolute; left: 0; top: 0; padding: 5px 10px; border-radius: 8px; background: rgba(0, 0, 0, 0.86); border: 1px solid rgba(0, 229, 255, 0.4);
+  color: var(--text); font-size: 13px; font-weight: 700; white-space: nowrap; opacity: 0; transition: opacity 120ms ease; pointer-events: none; }
+.hint.on { opacity: 1; }
+
+/* help sheet */
+#ui-help { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, 0.6); pointer-events: auto; z-index: 2; }
+#ui-help[hidden] { display: none; }
+#ui-help .sheet { width: min(100%, 620px); max-height: calc(100% - 32px); overflow: auto; box-sizing: border-box; padding: 20px 22px; background: #0A0D11; border: 1px solid var(--edge); border-radius: 18px; }
+#ui-help .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+#ui-help h2 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: 0.02em; }
+#ui-help dl { display: grid; grid-template-columns: minmax(110px, auto) 1fr; gap: 10px 18px; margin: 0; }
+#ui-help dt { color: var(--signal); font-weight: 700; }
+#ui-help dd { margin: 0; color: var(--text); font-weight: 500; }
+#ui-help .fine { margin: 16px 0 0; color: var(--mute); font-size: 13px; }
+
+@media (max-width: 640px) {
+  .gl #ui { font-size: 14px; }
+  .ui-top .tool { padding: 0; width: 42px; justify-content: center; }
+  .ui-top .tool span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .guide { padding: 8px 8px 8px 14px; border-radius: 16px; gap: 8px; }
+  .guide .say { flex-basis: 100%; font-size: 14px; }
+  .guide.has-back .say { flex-basis: calc(100% - 120px); }
+  #ui .btn { min-height: 40px; padding: 0 14px; font-size: 13.5px; }
+  #ui kbd { display: none; }
+  .rail .chip { padding: 0 12px; font-size: 12.5px; }
+  .rail .step { width: 40px; height: 40px; }
+  .callout { font-size: 11.5px; padding: 3px 7px; }
+  #ui-help dl { grid-template-columns: 1fr; gap: 2px; }
+  #ui-help dd { margin-bottom: 10px; }
+}
+@media (prefers-reduced-motion: reduce) { .callouts, .hint { transition: none; } }

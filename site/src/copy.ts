@@ -10,16 +10,29 @@ export interface ChapterCopy { id: ChapterId; name: string; hint: string; title:
 
 /** Dial order = octagon facet order (§4). */
 export const CHAPTERS: ChapterCopy[] = [
-  // hints reuse each chapter's own screen strings, so the preview adds no new copy
+  // hints reuse each chapter's own screen strings, so the preview adds no new copy.
+  // `title` is the plain name on the chapter bar and in the tab title (clarity pass: PARTS, WAITLIST, POWER OFF).
   { id: 'home', name: 'HOME', hint: 'TWIST ↻', title: 'Home' },
   { id: 'grip', name: 'GRIP', hint: 'BOTH STRIPS', title: 'Grip' },
   { id: 'sweat', name: 'SWEAT', hint: 'THUMB PAD', title: 'Sweat' },
   { id: 'pour', name: 'POUR', hint: 'FILL ME', title: 'Pour' },
-  { id: 'anatomy', name: 'ANATOMY', hint: '21 PARTS', title: 'Anatomy' },
+  { id: 'anatomy', name: 'PARTS', hint: '21 PARTS', title: 'Parts' },
   { id: 'inside', name: 'INSIDE', hint: 'DIVE IN', title: 'Inside' },
-  { id: 'pair', name: 'PAIR', hint: 'WAITLIST', title: 'Pair' },
-  { id: 'off', name: 'OFF', hint: 'POWER DOWN', title: 'Off' },
+  { id: 'pair', name: 'WAITLIST', hint: 'ONE EMAIL AT LAUNCH', title: 'Waitlist' },
+  { id: 'off', name: 'OFF', hint: 'POWER DOWN', title: 'Power off' },
 ];
+
+/** One line per chapter for the guide bar (the visible "what is this / what do I do" layer). */
+export const BLURB: Record<ChapterId, string> = {
+  home: 'live readings on the cap screen',
+  grip: 'read your grip through the two sensor strips',
+  sweat: 'read sweat sodium through the thumb pad',
+  pour: 'fill the bottle and watch the base read the liquid',
+  anatomy: 'the exploded view, all 21 parts labelled',
+  inside: 'sink through the neck into the liquid',
+  pair: 'join the launch waitlist',
+  off: 'turn the bottle off',
+};
 
 /** Part labels: GLB names + one line of function from the cad/SmartBottle.scad section comments. */
 export const PARTS: Record<number, [string, string]> = {

@@ -18,7 +18,7 @@ export type Verb =
   | { v: 'POUR'; liquid: LiquidId | 'out' } | { v: 'POUR_TILT'; a: number } | { v: 'TILT'; x: number; y: number }
   | { v: 'EXPLODE'; t: number } | { v: 'FOCUS_PART'; n: number; fly?: boolean } | { v: 'HOVER_PART'; n: number }
   | { v: 'TAP'; region: string } | { v: 'POWER' } | { v: 'SOUND' } | { v: 'ORBIT'; dx: number; dy: number } | { v: 'ZOOM'; k: number }
-  | { v: 'PAIR_SUBMIT'; email: string } | { v: 'WAKE' };
+  | { v: 'PAIR_SUBMIT'; email: string } | { v: 'WAKE' } | { v: 'OPEN'; d: number };
 
 /** detent index -> state (dial order, §4) */
 export const DETENT_STATE: StateId[] = ['S1', 'C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7'];
@@ -139,7 +139,7 @@ export class Machine {
       case 'C3': case 'C5': return { target: [-0.035, 0.16, 0], az: 0, el: 22, fit: [0.36, 0.24] };
       case 'C4': {
         if (this.part) { const c = this.w.partCenterAt(this.part, 1); const s = Math.max(this.w.partSize(this.part) * 3.2, 0.12); return { target: c.toArray() as [number, number, number], az: 0, el: 20, fit: [s, s] }; }
-        return { target: [0, 0.27, 0], az: 0, el: 18, fit: [0.78, 0.2] };
+        return { target: [0, 0.27, 0], az: 0, el: 18, fit: [0.78, 0.2], full: true };   // exploded view: centred, labels on both sides
       }
       case 'C6': return { target: [0, 0.12, 0], az: 0, el: 20, fit: [0.30, 0.12] };
       default: return { target: [0, 0.125, 0], az: 0, el: 16, fit: [0.36, 0.12] };
@@ -157,7 +157,8 @@ export class Machine {
   dispatch(a: Verb): void {
     const now = performance.now();
     if (a.v !== 'TILT' && a.v !== 'HOVER_PART') this.input(now);
-    if (this.id === 'S0') { if (a.v === 'SELECT' || a.v === 'TWIST' || a.v === 'BACK') this.skipIntro = true; return; }
+    if (this.id === 'S0') { if (a.v === 'SELECT' || a.v === 'TWIST' || a.v === 'BACK' || a.v === 'OPEN') this.skipIntro = true; return; }
+    if (a.v === 'OPEN') return this.open(a.d);
     if (this.id === 'C7' && a.v !== 'TILT' && a.v !== 'HOVER_PART' && a.v !== 'ORBIT' && a.v !== 'SOUND') { this.wake(a.v === 'TWIST' ? a.n : 0); return; }
     switch (a.v) {
       case 'TWIST': {
@@ -224,6 +225,16 @@ export class Machine {
     }
   }
   skipIntro = false;
+
+  /** Chapter bar: one press opens a chapter from anywhere (also wakes from OFF straight into it). */
+  private open(d: number): void {
+    const st = DETENT_STATE[mod(d, 8)];
+    if (st === this.id && !(st === 'C4' && this.part)) { if (st === 'S1' && this.detent !== 0) { this.dial = this.nearest(0); this.apply(false); this.w.announce(this.announcement()); } return; }
+    if (this.id === 'C7') this.wakeAt = performance.now() / 1000;
+    this.dial = this.nearest(mod(d, 8));
+    this.w.rings.tick(performance.now() / 1000); this.w.sound.tick();
+    this.go({ id: st }, { push: true });
+  }
 
   private select(): void {
     const now = performance.now();

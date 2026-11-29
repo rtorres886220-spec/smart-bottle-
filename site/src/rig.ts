@@ -3,7 +3,8 @@
 import * as THREE from 'three';
 import { Spring, Spring3, clamp } from './spring';
 
-export interface Pose { target: [number, number, number]; az: number; el: number; radius?: number; fit?: [number, number]; fov?: number; }
+/** full: no projection beside/above the subject (the exploded view's labels need both sides), so it can use the whole stage. */
+export interface Pose { target: [number, number, number]; az: number; el: number; radius?: number; fit?: [number, number]; fov?: number; full?: boolean; }
 
 export class Rig {
   readonly cam: THREE.PerspectiveCamera;
@@ -18,6 +19,9 @@ export class Rig {
   private tweenStart = -1;
   lastTween = 0;        // seconds the last pose change took to settle (tests: reduced motion ≤ 0.25)
   private w = 1; private h = 1;
+  /** CSS px kept clear for the top bar and the dock (ui.ts), and the portrait projection band under the top bar. */
+  insets = { top: 0, bottom: 0 }; holoBand = 0;
+  private ox = new Spring(0, 9, 1); private oy = new Spring(0, 9, 1);
 
   constructor(aspect: number) {
     this.cam = new THREE.PerspectiveCamera(24, aspect, 0.004, 20);
@@ -26,19 +30,36 @@ export class Rig {
   resize(w: number, h: number) {
     this.w = w; this.h = h; this.portrait = h > w;
     this.cam.aspect = w / h;
-    // subject sits left of centre on landscape, low on portrait: the projection (§6) gets the free side
-    if (this.portrait) this.cam.setViewOffset(w, h, 0, -0.21 * h, w, h);
-    else this.cam.setViewOffset(w, h, 0.15 * w, 0, w, h);
+    this.frame(true);
+  }
+
+  /** The stage the subject must fit: left of the projection on landscape, under it on portrait, never under the UI. */
+  stage(p = this.pose) {
+    const { w, h } = this; const top = this.insets.top, bottom = this.insets.bottom;
+    if (this.portrait) {
+      const y0 = top + (p.full ? 8 : this.holoBand), y1 = h - bottom - 8;
+      return { cx: w / 2, cy: (y0 + y1) / 2, uw: 1, uh: Math.max(0.2, (y1 - y0) / h) };
+    }
+    const y0 = top + 8, y1 = h - bottom - 8;
+    return { cx: p.full ? 0.5 * w : 0.35 * w, cy: (y0 + y1) / 2, uw: p.full ? 0.9 : 0.62, uh: Math.max(0.3, (y1 - y0) / h) };
+  }
+
+  /** Re-aims the view offset (sprung, so a new stage glides) and, with retarget, the camera distance. */
+  frame(instant = false, retarget = false) {
+    const s = this.stage();
+    this.ox.to(this.w / 2 - s.cx); this.oy.to(this.h / 2 - s.cy);
+    if (instant || this.reduced) { this.ox.set(this.ox.target); this.oy.set(this.oy.target); }
+    this.cam.setViewOffset(this.w, this.h, this.ox.x, this.oy.x, this.w, this.h);
     this.cam.updateProjectionMatrix();
+    if (retarget && !this.path) { const g = this.goal(); this.pos.to(g.pos.toArray()); this.look.to(g.look.toArray()); }
   }
 
   radius(p = this.pose) {
     if (p.radius) return p.radius;
     const [fh, fw] = p.fit ?? [0.3, 0.1];
     const t = Math.tan(THREE.MathUtils.degToRad((p.fov ?? 24) / 2));
-    const usableW = this.portrait ? 1 : 0.62;   // landscape keeps the right side for the projection
-    const usableH = this.portrait ? 0.55 : 1;
-    return Math.max(fh / (2 * t * usableH), fw / (2 * t * this.cam.aspect * usableW));
+    const { uw, uh } = this.stage(p);
+    return Math.max(fh / (2 * t * uh), fw / (2 * t * this.cam.aspect * uw));
   }
 
   goal(p = this.pose) {
@@ -51,7 +72,7 @@ export class Rig {
   }
 
   setPose(p: Pose, opts: { instant?: boolean; keepUser?: boolean } = {}) {
-    this.pose = p;
+    this.pose = p; this.frame(!!opts.instant);
     if (!opts.keepUser) { this.user.az = 0; this.user.el = 0; this.user.zoom = 1; }
     this.fov.to(p.fov ?? 24);
     const g = this.goal();
@@ -87,6 +108,7 @@ export class Rig {
 
   update(dt: number) {
     this.fov.step(dt);
+    if (!this.ox.settled || !this.oy.settled) { this.ox.step(dt); this.oy.step(dt); this.cam.setViewOffset(this.w, this.h, this.ox.x, this.oy.x, this.w, this.h); }
     if (this.path) {
       const p = clamp(this.path.p.step(dt), 0, 1);
       const pos = this.path.pos.getPoint(p), look = this.path.look.getPoint(p);

@@ -14,6 +14,10 @@ export interface InputHost {
   pointer(x: number, y: number, speed: number): void;
   dispatch(v: Verb): void;
   firstGesture(): void;
+  /** Fine-pointer hover over the canvas (hit may be null): drives the pointer hint. */
+  hover(hit: Hit | null, x: number, y: number, src: LiquidId | null): void;
+  /** '?' opens the help sheet; while it is open the bottle ignores keys. */
+  help(): void; blocked(): boolean;
 }
 
 const WHEEL_DETENT = 120, WHEEL_LOCK = 250;
@@ -77,6 +81,8 @@ export class Input {
     if (!e.isPrimary) return;
     const hit = this.h.pick(e.clientX, e.clientY);
     const st = this.h.state();
+    if (st !== 'C7') this.h.dispatch({ v: 'WAKE' });   // any press counts as activity (refills a thirsty bottle)
+    this.h.hover(null, e.clientX, e.clientY, null);
     const src = st === 'C3' ? this.h.sourceAt(e.clientX, e.clientY) : null;
     this.down = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), hit, mode: '', acc: 0, src, ex0: this.explodeGoal, lx: e.clientX, ly: e.clientY, held: false };
     try { this.h.el.setPointerCapture(e.pointerId); } catch { /* synthetic events */ }
@@ -103,8 +109,12 @@ export class Input {
       this.gesture.dist = dist; return;
     }
     const d = this.down;
-    if (!d) {   // hover
-      if (this.h.state() === 'C4' && e.pointerType !== 'touch') { const hit = this.h.pick(e.clientX, e.clientY); this.h.dispatch({ v: 'HOVER_PART', n: hit ? hit.part : 0 }); }
+    if (!d) {   // hover (fine pointers, over the canvas only: the UI layer handles its own)
+      if (e.pointerType === 'touch') return;
+      if (e.target !== this.h.el) { this.h.hover(null, e.clientX, e.clientY, null); return; }
+      const st = this.h.state(); const hit = this.h.pick(e.clientX, e.clientY);
+      if (st === 'C4') this.h.dispatch({ v: 'HOVER_PART', n: hit ? hit.part : 0 });
+      this.h.hover(hit, e.clientX, e.clientY, st === 'C3' ? this.h.sourceAt(e.clientX, e.clientY) : null);
       return;
     }
     if (e.pointerId !== d.id) return;
@@ -153,6 +163,8 @@ export class Input {
     const t = e.target as HTMLElement;
     if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')) { if (e.key === 'Escape') t.blur(); return; }
     if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (this.h.blocked()) return;
+    if (e.key === '?') { e.preventDefault(); this.h.help(); return; }
     const onButton = t && (t.tagName === 'BUTTON' || t.tagName === 'A');
     if (onButton && (e.key === 'Enter' || e.key === ' ')) return;   // native activation of the mirror control
     this.gesture1();

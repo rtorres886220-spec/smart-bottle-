@@ -1,0 +1,23 @@
+{
+  "name": "smartbottle-site",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "The Object Is the Interface: WebGL site where the SmartBottle model is the whole UI.",
+  "scripts": {
+    "models": "bash ../pipeline/build_site_model.sh",
+    "dev": "vite",
+    "build": "test -f public/models/bottle.hi.glb || npm run models; tsc --noEmit && vite build && node scripts/sizes.mjs",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "three": "0.160.0",
+    "@fontsource/inter": "5.3.0"
+  },
+  "devDependencies": {
+    "@types/three": "0.160.0",
+    "typescript": "5.9.3",
+    "vite": "6.4.5",
+    "@gltf-transform/cli": "4.5.1"
+  }
+}

@@ -6,7 +6,7 @@ import path from 'node:path';
 // WAITLIST_ENDPOINT (POST JSON { email, source }).
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), ['VITE_', 'WAITLIST_', 'BRAND_', 'SITE_']);
-  const brand = env.BRAND_NAME || '[BRAND NAME]';
+  const brand = env.BRAND_NAME || 'SMART BOTTLE';
   const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   return {
     base: './',

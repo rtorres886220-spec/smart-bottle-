@@ -1,11 +1,8 @@
 // Launch page: one three.js scene driven by scroll (Lenis smooth scroll -> GSAP ScrollTrigger progress -> choreo.ts),
 // plus an ambient turntable when idle and a direct drag on the bottle that eases back to the scroll pose.
-import '@fontsource/inter/latin-400.css';
-import '@fontsource/inter/latin-500.css';
-import '@fontsource/space-grotesk/latin-600.css';
-import '@fontsource/space-grotesk/latin-700.css';
-import '@fontsource/jetbrains-mono/latin-400.css';
-import '@fontsource/jetbrains-mono/latin-500.css';
+import '@fontsource/instrument-sans/latin-400.css';
+import '@fontsource/instrument-sans/latin-500.css';
+import '@fontsource/instrument-sans/latin-600.css';
 import './styles.css';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -141,12 +138,12 @@ async function boot() {
   const SVGNS = 'http://www.w3.org/2000/svg';
   const lines = callouts.map(() => {
     const g = document.createElementNS(SVGNS, 'g'); const path = document.createElementNS(SVGNS, 'path'); const dot = document.createElementNS(SVGNS, 'circle');
-    path.setAttribute('pathLength', '100'); dot.setAttribute('r', '2.5'); g.append(path, dot); leaders.append(g); return { g, path, dot };
+    path.setAttribute('pathLength', '100'); dot.setAttribute('r', '1.5'); g.append(path, dot); leaders.append(g); return { g, path, dot };
   });
   const cue = q('.scroll-cue');
   const last = new Map<HTMLElement | Element, string>();
   const css = (el: HTMLElement | SVGElement, key: string, val: string) => { const k = key + val; if (last.get(el as HTMLElement) === k) return; last.set(el as HTMLElement, k); (el.style as any)[key] = val; };
-  const v3 = new THREE.Vector3(), v3b = new THREE.Vector3();
+  const v3 = new THREE.Vector3(), v3b = new THREE.Vector3(), rim = new THREE.Vector3(), ax = new THREE.Vector3(), az = new THREE.Vector3();
   const toScreen = (w: THREE.Vector3) => { v3b.copy(w).project(camera); return { x: (v3b.x + 1) / 2 * innerWidth, y: (1 - v3b.y) / 2 * innerHeight, front: v3b.z < 1 }; };
 
   // ------------------------------------------------------------------ frame
@@ -200,26 +197,35 @@ async function boot() {
       const cx = phone ? W * 0.75 : W * 0.815, cy = phone ? H * 0.56 * 0.30 + 20 : H * 0.34;
       css(proj, 'width', D + 'px'); css(proj, 'height', D + 'px');
       css(proj, 'transform', `translate3d(${(cx - D / 2).toFixed(1)}px, ${(cy - D / 2).toFixed(1)}px, 0)`);
+      // beam tangents start on the sapphire glass rim itself (r 23.5 mm): its two extreme points across the beam
       bottle.partCenter('P19_DisplayGlass', v3); const s = toScreen(v3);
-      const e = toScreen(v3.add(new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0).multiplyScalar(0.0235)));
-      const rc = Math.hypot(e.x - s.x, e.y - s.y);
       const ux = cx - s.x, uy = cy - s.y, ul = Math.hypot(ux, uy) || 1, nx = -uy / ul, ny = ux / ul;
-      const pts = [[s.x + nx * rc * 0.9, s.y + ny * rc * 0.55], [cx + nx * D / 2, cy + ny * D / 2], [cx - nx * D / 2, cy - ny * D / 2], [s.x - nx * rc * 0.9, s.y - ny * rc * 0.55]];
+      ax.setFromMatrixColumn(bottle.root.matrixWorld, 0).normalize(); az.setFromMatrixColumn(bottle.root.matrixWorld, 2).normalize();
+      let hi = { x: s.x, y: s.y }, lo = hi, dHi = -Infinity, dLo = Infinity;
+      for (let k = 0; k < 48; k++) {
+        const th = k / 48 * Math.PI * 2;
+        rim.copy(v3).addScaledVector(ax, 0.0235 * Math.cos(th)).addScaledVector(az, 0.0235 * Math.sin(th));
+        const r2 = toScreen(rim); const d = (r2.x - s.x) * nx + (r2.y - s.y) * ny;
+        if (d > dHi) { dHi = d; hi = r2; } if (d < dLo) { dLo = d; lo = r2; }
+      }
+      const pts = [[hi.x, hi.y], [cx + nx * D / 2, cy + ny * D / 2], [cx - nx * D / 2, cy - ny * D / 2], [lo.x, lo.y]];
       beam.setAttribute('points', pts.map((q2) => q2.map((n) => n.toFixed(1)).join(',')).join(' '));
       beamGrad.setAttribute('x1', s.x.toFixed(1)); beamGrad.setAttribute('y1', s.y.toFixed(1)); beamGrad.setAttribute('x2', cx.toFixed(1)); beamGrad.setAttribute('y2', cy.toFixed(1));
     }
-    // act 4 callouts: alternating right / left, horizontal leaders (pathLength 100)
+    // act 4 callouts: alternating right / left, horizontal hairline leaders (pathLength 100), never closer than 40 px to an edge
     const ca = calloutAlpha(p);
+    const M = 40, copyR = copies[3].offsetLeft + copies[3].offsetWidth;
     callouts.forEach((li, i) => {
       const L = lines[i];
       if (ca <= 0.001) { css(li, 'opacity', '0'); css(L.g as unknown as SVGElement, 'opacity', '0'); return; }
       bottle.partCenter(li.dataset.part!, v3); const a = toScreen(v3);
       const right = i % 2 === 0; const lw = li.offsetWidth;
-      let x: number;
-      if (phone) {   // labels hug the screen edges and wrap into the space beside the stack
-        const avail = Math.max(80, Math.floor(right ? W - 14 - (a.x + 34) : a.x - 34 - 14));
-        css(li, 'width', avail + 'px'); x = right ? W - 14 - avail : 14;
-      } else x = right ? a.x + 150 : a.x - 150 - lw;
+      // desktop: 150 px leaders, shortened where needed to keep left labels clear of the copy and all labels 40 px in
+      // phone: one line each, 24 px from the stack
+      let g = phone ? 24 : 150;
+      if (!phone) g = right ? Math.min(g, W - M - lw - a.x) : Math.min(g, a.x - lw - Math.max(M, copyR + 32));
+      g = Math.max(g, 16);
+      const x = clamp(right ? a.x + g : a.x - g - lw, M, W - M - lw);
       const end = right ? x - 8 : x + li.offsetWidth + 8;
       css(li, 'transform', `translate3d(${x.toFixed(1)}px, ${(a.y - li.offsetHeight / 2).toFixed(1)}px, 0)`); css(li, 'opacity', ca.toFixed(3));
       L.path.setAttribute('d', `M${a.x.toFixed(1)},${a.y.toFixed(1)}H${end.toFixed(1)}`);

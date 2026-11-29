@@ -54,6 +54,17 @@ async function webgl(browser, name, vp) {
   const text = await page.evaluate(() => document.body.innerText);
   check(`${name}: no prototype/disclaimer/gimmick strings`, !BANNED.test(text), (text.match(BANNED) || [])[0]);
   check(`${name}: one button on the page (Reserve)`, (await page.evaluate(() => [...document.querySelectorAll('button')].map((b) => b.textContent.trim()))).join() === 'Reserve');
+  const style = await page.evaluate(() => ({
+    fonts: [...new Set([...document.querySelectorAll('body *')].map((e) => getComputedStyle(e).fontFamily.split(',')[0].replace(/["']/g, '').trim()))],
+    eyebrows: document.querySelectorAll('.eyebrow').length,
+    label: (document.querySelector('label[for="email"]') || {}).textContent || '',
+    brand: document.querySelector('.wordmark').textContent,
+    h: [...document.querySelectorAll('h1, h2')].map((e) => { const c = getComputedStyle(e); return c.fontWeight + ' ' + c.letterSpacing + ' ' + c.color; }),
+  }));
+  check(`${name}: one font family (Instrument Sans)`, style.fonts.every((f) => f === 'Instrument Sans'), style.fonts);
+  check(`${name}: no eyebrow tags; email field keeps a label`, style.eyebrows === 0 && style.label.trim().length > 0, style);
+  check(`${name}: wordmark without brackets`, !/[\[\]]/.test(style.brand), style.brand);
+  check(`${name}: headings 600, -0.03em, #F4F6F8`, style.h.every((x) => /^600 -?\d/.test(x) && x.endsWith('rgb(244, 246, 248)')), style.h);
   check(`${name}: scroll cue shown at the top`, await page.evaluate(() => getComputedStyle(document.querySelector('.scroll-cue')).opacity === '1'));
 
   for (let i = 0; i < 6; i++) {
@@ -64,7 +75,8 @@ async function webgl(browser, name, vp) {
     const vis = r.copy.map((c) => c.o);
     check(`${name} act ${i + 1}: only its copy block is visible`, vis[i] > 0.95 && vis.every((o, k) => k === i || o < 0.02), vis.map((o) => +o.toFixed(2)));
     const c = r.copy[i];
-    check(`${name} act ${i + 1}: copy inside the viewport`, c.x >= 0 && c.x + c.w <= W + 0.5 && c.y >= 63 && c.y + c.h <= H + 0.5, c);
+    const tb = await page.evaluate((k) => { const els = [...document.querySelectorAll('.act')[k].querySelectorAll('.copy > *')].filter((e) => e.getBoundingClientRect().height > 0); const rs = els.map((e) => e.getBoundingClientRect()); return { x: Math.min(...rs.map((q) => q.x)), y: Math.min(...rs.map((q) => q.y)), w: Math.max(...rs.map((q) => q.right)) - Math.min(...rs.map((q) => q.x)), h: Math.max(...rs.map((q) => q.bottom)) - Math.min(...rs.map((q) => q.y)) }; }, i);
+    check(`${name} act ${i + 1}: copy inside the viewport, below the header`, tb.x >= 0 && tb.x + tb.w <= W + 0.5 && tb.y >= 64 && (i === 5 || tb.y + tb.h <= H + 0.5), tb);
     const full = [0, 3, 5].includes(i);   // acts 2, 3, 5 are deliberate close-ups: the body runs out of frame
     if (vp.width < 900) {
       check(`${name} act ${i + 1}: copy in the lower 44%`, Math.abs(c.y - H * 0.56) < 2, { top: c.y, expected: H * 0.56 });
@@ -73,17 +85,33 @@ async function webgl(browser, name, vp) {
       const textBox = await page.evaluate((k) => { const els = [...document.querySelectorAll('.act')[k].querySelectorAll('.copy > *')]; const rs = els.map((e) => e.getBoundingClientRect()); return { x: Math.min(...rs.map((q) => q.x)), y: Math.min(...rs.map((q) => q.y)), w: Math.max(...rs.map((q) => q.right)) - Math.min(...rs.map((q) => q.x)), h: Math.max(...rs.map((q) => q.bottom)) - Math.min(...rs.map((q) => q.y)) }; }, i);
       check(`${name} act ${i + 1}: copy clear of the bottle`, !overlap(textBox, r.bottle, 8), { text: textBox, bottle: r.bottle });
     }
-    if (i <= 1) check(`${name} act ${i + 1}: OLED projection on`, r.proj.o > 0.95);
+    if (i === 0) check(`${name} act ${i + 1}: OLED projection on`, r.proj.o > 0.95);
     else check(`${name} act ${i + 1}: OLED projection off`, r.proj.o < 0.01);
     if (i === 3) {
       const co = r.callouts;
       check(`${name} act 4: 6 callouts visible`, co.length === 6 && co.every((q) => q.o > 0.95), co.map((q) => +q.o.toFixed(2)));
-      check(`${name} act 4: callouts on screen`, co.every((q) => q.x >= 0 && q.x + q.w <= W && q.y >= 64 && q.y + q.h <= (vp.width < 900 ? H * 0.56 + 4 : H)), co);
+      check(`${name} act 4: callouts 40 px inside both edges, one line each`, co.every((q) => q.x >= 40 - 0.5 && q.x + q.w <= W - 40 + 0.5 && q.y >= 64 && q.y + q.h <= (vp.width < 900 ? H * 0.56 + 4 : H) && q.h <= 20), co);
       check(`${name} act 4: callouts do not overlap`, co.every((a, k) => co.every((b, m) => m <= k || !overlap(a, b, 2))));
       if (vp.width >= 900) check(`${name} act 4: callouts clear of the copy`, co.every((q) => !overlap(q, c, 8)));
     } else check(`${name} act ${i + 1}: callouts hidden`, r.callouts.every((q) => q.o < 0.01));
     if (SHOTS) { fs.mkdirSync(OUT, { recursive: true }); await page.screenshot({ path: path.join(OUT, `${name}_act${i + 1}.png`) }); }
   }
+  // sweep the whole scroll (every 1%): nothing under the header, act 5 copy gone before the bottle moves (0.85), callouts 40 px in
+  const bad = [];
+  for (let k = 0; k <= 100; k++) {
+    const p = k / 100;
+    await page.evaluate((q) => window.__sb.goTo(q), p);
+    await page.evaluate(() => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res))));
+    const s = await page.evaluate(() => {
+      const op = (e) => { let o = 1; for (let n = e; n && n !== document.body; n = n.parentElement) o *= +getComputedStyle(n).opacity; return o; };
+      const hb = document.querySelector('.top').getBoundingClientRect().bottom;
+      const under = [...document.querySelectorAll('.act .copy h1, .act .copy h2, .act .copy .body, .act .copy dl, .act .copy .field')].filter((e) => { const b = e.getBoundingClientRect(); return op(e) > 0.02 && b.height > 0 && b.top < hb && b.bottom > 0; }).length;
+      const co = window.__sb.rects().callouts.filter((q) => q.o > 0.02 && (q.x < 39.5 || q.x + q.w > innerWidth - 39.5)).length;
+      return { under, co, a5: +getComputedStyle(document.querySelectorAll('.act .copy')[4]).opacity };
+    });
+    if (s.under || s.co || (p >= 0.85 && s.a5 > 0.001)) bad.push({ p, ...s });
+  }
+  check(`${name}: scroll sweep: no text under the header, act 5 copy out before the bottle moves, callouts 40 px in`, bad.length === 0, bad.slice(0, 4));
   check(`${name}: scroll cue gone after scrolling`, await page.evaluate(() => document.querySelector('.scroll-cue').classList.contains('gone')));
   check(`${name}: no horizontal overflow`, await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 

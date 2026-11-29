@@ -19,7 +19,7 @@ Settings, read at build time from `site/.env` or the shell (see `.env.example`):
 
 | Variable | Effect |
 |---|---|
-| `BRAND_NAME` | Wordmark, title, OG tags. Default `[BRAND NAME]` (placeholder). |
+| `BRAND_NAME` | Wordmark, title, OG tags. Default `SMART BOTTLE` (placeholder). |
 | `SITE_URL` | Absolute URL ending in `/`, so `og:image` is absolute. Empty = relative path; crawlers may ignore it. |
 | `WAITLIST_ENDPOINT` | Reserve form posts JSON `{ email, source: 'launch_page' }` here. **Empty = the address is kept only in the visitor's own browser (localStorage) and never reaches you.** The build prints a warning while it is empty. |
 

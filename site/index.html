@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>%BRAND% — Closed-loop hydration</title>
-<meta name="description" content="Fluid composition, sweat sodium, cellular hydration, and gut absorption—engineered into a single titanium-and-steel monolith.">
+<meta name="description" content="Fluid composition, sweat sodium, cellular hydration, and gut absorption—engineered into one sealed titanium-and-steel vessel.">
 <meta name="theme-color" content="#050608">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="%BRAND%">
 <meta property="og:title" content="%BRAND% — Know what your body absorbs. Not just what you pour.">
-<meta property="og:description" content="Fluid composition, sweat sodium, cellular hydration, and gut absorption—engineered into a single titanium-and-steel monolith.">
+<meta property="og:description" content="Fluid composition, sweat sodium, cellular hydration, and gut absorption—engineered into one sealed titanium-and-steel vessel.">
 <meta property="og:image" content="%SITE_URL%img/01_Hero_Full_Body.jpg">
 <meta property="og:image:width" content="1600">
 <meta property="og:image:height" content="2000">
@@ -28,7 +28,7 @@
 
 <div id="stage" aria-hidden="true">
   <canvas id="gl"></canvas>
-  <svg id="beam" class="beam"><defs><linearGradient id="beam-g" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#00E5FF" stop-opacity=".30"/><stop offset="1" stop-color="#00E5FF" stop-opacity=".07"/></linearGradient></defs><polygon fill="url(#beam-g)"/></svg>
+  <svg id="beam" class="beam"><defs><linearGradient id="beam-g" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".05"/><stop offset="1" stop-color="#FFFFFF" stop-opacity=".015"/></linearGradient></defs><polygon fill="url(#beam-g)"/></svg>
   <div id="proj" class="proj">
     <img src="oled/oled_01_telemetry.png" alt="" width="2048" height="2048" decoding="async">
     <img src="oled/oled_02_fueling.png" alt="" width="2048" height="2048" decoding="async">
@@ -46,59 +46,53 @@
   <section class="act" id="act-hero" data-side="left" aria-labelledby="h-hero">
     <figure class="fb"><img src="img/01_Hero_Full_Body.jpg" width="1600" height="2000" alt="The bottle on its charging dock: black faceted chassis, two brushed titanium strips, a cyan-lit cap with a round display."></figure>
     <div class="copy">
-      <p class="eyebrow">SERIES 01 · CLOSED-LOOP HYDRATION</p>
       <h1 id="h-hero">Know what your body absorbs. Not just what you pour.</h1>
-      <p class="body">Fluid composition, sweat sodium, cellular hydration, and gut absorption—engineered into a single titanium-and-steel monolith.</p>
+      <p class="body">Fluid composition, sweat sodium, cellular hydration, and gut absorption—engineered into one sealed titanium-and-steel vessel.</p>
     </div>
   </section>
 
   <section class="act" id="act-crown" data-side="left" aria-labelledby="h-crown">
     <figure class="fb"><img src="img/02_Cap_OLED_Macro.jpg" width="2048" height="2048" loading="lazy" alt="Close-up of the cap: knurled bezel, cyan light blades and the round display under sapphire glass."></figure>
     <div class="copy">
-      <p class="eyebrow">SAPPHIRE TELEMETRY CROWN</p>
-      <h2 id="h-crown">Glanceable precision. Zero guesswork mid-session.</h2>
-      <p class="body">A Ø46.6 mm AMOLED display recessed 1.5 mm beneath sapphire glass, framed by a fluted rotating bezel. Cycles automatically across core cooling, 2:1 glucose-to-fructose fueling, and muscle-synthesis thresholds.</p>
+      <h2 id="h-crown">Read at full pace.</h2>
+      <p class="body">A 46.6 mm AMOLED display recessed beneath sapphire crystal. Cycles automatically through core cooling, 2:1 fueling, and recovery thresholds.</p>
     </div>
   </section>
 
   <section class="act" id="act-grip" data-side="right" aria-labelledby="h-grip">
     <div class="copy">
-      <p class="eyebrow">BIOMETRIC CONTACT SENSING</p>
-      <h2 id="h-grip">Every grip measures readiness and sodium loss.</h2>
-      <p class="body">Flush brushed titanium strips read multi-frequency intracellular/extracellular water (ICW/ECW), single-lead ECG HRV, and isometric CNS grip force—while the micro-grooved thumb pad samples palm sweat sodium and lactate.</p>
+      <h2 id="h-grip">Every hold reads your state.</h2>
+      <p class="body">Flush brushed titanium strips capture intracellular hydration, ECG HRV, and isometric grip force—while the thumb pad samples palm sweat sodium and lactate.</p>
     </div>
   </section>
 
   <section class="act" id="act-anatomy" data-side="left" aria-labelledby="h-anatomy">
     <figure class="fb"><img src="img/03_Exploded_Assembly.jpg" width="1300" height="2000" loading="lazy" alt="Exploded view of all 21 parts stacked vertically, from the dock to the display bezel."></figure>
     <div class="copy">
-      <p class="eyebrow">21 PRECISION LAYERS</p>
-      <h2 id="h-anatomy">Built from the inside out.</h2>
-      <p class="body">From salivary and breath diagnostics inside the cap, to the vacuum-insulated vitrified ceramic vessel, down to the base optical array. Sealed to IP68 with zero exposed ports.</p>
+      <h2 id="h-anatomy">Twenty-one sealed layers.</h2>
+      <p class="body">Saliva and breath diagnostics in the cap. A vacuum-insulated ceramic core. Base spectrometry sealed to IP68 with zero exposed ports.</p>
     </div>
     <ol class="callouts">
-      <li data-part="P18_DisplayModule">01 · Sapphire AMOLED &amp; Haptic Bezel</li>
-      <li data-part="P13_LidPCB">02 · Saliva, Breath &amp; UV-C Module</li>
-      <li data-part="P8_InnerVessel">03 · Ceramic-Lined 585 mL Vessel</li>
-      <li data-part="P6_BIAStrips">04 · DLC Facets, BIA &amp; Sweat Lab</li>
-      <li data-part="P4_Spectrometer">05 · MEMS-NIR Spectrometer &amp; Gold Pins</li>
-      <li data-part="P1_Dock">06 · Qi2 Induction &amp; Anodized Dock</li>
+      <li data-part="P18_DisplayModule">Sapphire Display &amp; Bezel</li>
+      <li data-part="P13_LidPCB">Saliva &amp; Breath Cap</li>
+      <li data-part="P8_InnerVessel">585 mL Ceramic Core</li>
+      <li data-part="P6_BIAStrips">DLC Grip &amp; Sweat Lab</li>
+      <li data-part="P4_Spectrometer">NIR Spectrometer</li>
+      <li data-part="P1_Dock">Qi2 Dock</li>
     </ol>
   </section>
 
   <section class="act" id="act-base" data-side="right" aria-labelledby="h-base">
     <figure class="fb"><img src="img/04_Base_Internals_Macro.jpg" width="1800" height="1500" loading="lazy" alt="Cutaway of the base: spectrometer window with gold probe pins, the copper Qi2 coil and the dock."></figure>
     <div class="copy">
-      <p class="eyebrow">INTERNAL SPECTROMETRY</p>
-      <h2 id="h-base">Every macro and mineral, verified at the source.</h2>
-      <p class="body">An internal Near-Infrared spectrometer, six gold conductivity probes, and optical turbidity sensing quantify dissolved carbohydrates, leucine concentration, osmolality, and water safety—charged wirelessly via Qi2.</p>
+      <h2 id="h-base">Verified before the first sip.</h2>
+      <p class="body">An internal Near-Infrared spectrometer, six gold conductivity probes, and optical turbidity sensors measure carbohydrates, leucine, osmolality, and water safety—charged via Qi2.</p>
     </div>
   </section>
 
   <section class="act" id="act-specs" data-side="right" aria-labelledby="h-specs">
     <div class="copy">
-      <p class="eyebrow">SPECIFICATIONS</p>
-      <h2 id="h-specs">Engineered for zero compromise.</h2>
+      <h2 id="h-specs">Specifications.</h2>
       <dl class="specs">
         <div><dt>Capacity</dt><dd>585 mL (20 oz) · Vacuum-insulated ceramic liner</dd></div>
         <div><dt>Chassis</dt><dd>Ø79 mm octagonal DLC steel · Ø73 mm cage-fit base</dd></div>
@@ -109,7 +103,7 @@
       </dl>
       <div class="reserve" id="act-reserve">
         <form id="reserve-form" %FORM_ATTRS% novalidate>
-          <label for="email" class="eyebrow">REQUEST EARLY ACCESS</label>
+          <label for="email" class="sr-only">Email for early access</label>
           <div class="field">
             <input id="email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="name@domain.com" required>
             <input type="hidden" name="source" value="launch_page">

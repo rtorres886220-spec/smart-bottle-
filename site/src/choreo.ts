@@ -8,7 +8,7 @@ export interface Pose {
   h: number;                           // visible height at the target (m), desktop
   el: number;                          // camera elevation (deg)
   ry: number; rx: number;              // bottle yaw / tilt (rad)
-  sx: number;                          // desktop lens shift (NDC x): + puts the bottle right of centre
+  sx: number;                          // desktop lens shift (NDC x): + puts the bottle right of centre; offset = sx * W / 2 px
   msx: number;                         // phone lens shift (NDC x)
   mh: number;                          // phone visible height inside the upper 56% (m)
   explode: number;                     // all 21 parts, 0..1 of the Explode clip
@@ -16,9 +16,9 @@ export interface Pose {
 }
 
 const A1: Pose = { tx: 0, ty: 0.125, tz: 0, h: 0.355, el: 8, ry: -0.40, rx: 0.08, sx: 0.16, msx: -0.30, mh: 0.30, explode: 0, base: 0 };
-const A2: Pose = { tx: 0, ty: 0.247, tz: 0.004, h: 0.138, el: 42, ry: -0.30, rx: 0.0, sx: 0.08, msx: -0.28, mh: 0.105, explode: 0, base: 0 };
+const A2: Pose = { tx: 0, ty: 0.247, tz: 0.004, h: 0.138, el: 42, ry: -0.30, rx: 0.0, sx: 0.36, msx: -0.28, mh: 0.105, explode: 0, base: 0 };
 const A3: Pose = { tx: 0.004, ty: 0.162, tz: 0.02, h: 0.215, el: 6, ry: -0.62, rx: 0.03, sx: -0.20, msx: 0, mh: 0.17, explode: 0, base: 0 };
-const A4: Pose = { tx: 0, ty: 0.272, tz: 0, h: 0.80, el: 7, ry: -0.40, rx: 0.0, sx: 0.27, msx: 0, mh: 0.74, explode: 1, base: 0 };
+const A4: Pose = { tx: 0, ty: 0.272, tz: 0, h: 0.80, el: 7, ry: -0.40, rx: 0.0, sx: 0.16, msx: 0, mh: 0.74, explode: 1, base: 0 };
 const A4x: Pose = { ...A4, explode: 0 };
 const A5: Pose = { tx: 0, ty: -0.045, tz: 0, h: 0.215, el: 20, ry: -0.20, rx: 0.0, sx: -0.18, msx: 0, mh: 0.20, explode: 0, base: 1 };
 const A5x: Pose = { ...A5, base: 0 };
@@ -53,11 +53,15 @@ export function pose(p: number): Pose {
 /** Which act p is in (0..5). */
 export const actAt = (p: number) => { for (let i = ACTS.length - 1; i >= 0; i--) if (p >= ACTS[i][0]) return i; return 0; };
 
+/** Act 5's copy is fully out by 0.845, before the bottle leaves the A5 pose at 0.85 (no faded text beside a moving, cropped bottle). */
+const OUT_END: Record<number, number> = { 4: 0.845 };
+
 /** Copy block visibility for act i: fades over the first/last 3% of its range (act 1 starts visible, act 6 stays). */
 export function copyAlpha(i: number, p: number) {
   const [a, b] = ACTS[i]; const f = 0.03;
   const fin = i === 0 ? 1 : ramp(p, a - 0.005, a + f);
-  const fout = i === ACTS.length - 1 ? 1 : 1 - ramp(p, b - f, b + 0.005);
+  const end = OUT_END[i] ?? b + 0.005;
+  const fout = i === ACTS.length - 1 ? 1 : 1 - ramp(p, end - f - 0.005, end);
   return Math.min(fin, fout);
 }
 
@@ -72,8 +76,8 @@ export function oled(p: number): [number, number, number] {
 /** Knurled bezel: +30 deg through act 2. */
 export const bezel = (p: number) => (30 * Math.PI / 180) * ramp(p, 0.17, 0.32);
 
-/** Projection beam + circle: on in act 1 and act 2, out as act 2 exits. */
-export const projAlpha = (p: number) => 1 - ramp(p, 0.30, 0.335);
+/** Projection beam + circle: act 1 only, out before the camera starts its move to the cap (0.13). */
+export const projAlpha = (p: number) => 1 - ramp(p, 0.10, 0.13);
 
 /** Act 4 callouts: in once the parts have separated, out before they reassemble. */
 export const calloutAlpha = (p: number) => Math.min(ramp(p, 0.555, 0.585), 1 - ramp(p, 0.69, 0.715));

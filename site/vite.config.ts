@@ -12,7 +12,8 @@ export default defineConfig(({ mode }) => {
     base: './',
     envPrefix: ['VITE_', 'WAITLIST_'],
     server: { fs: { allow: [path.resolve(__dirname, '..')] } },
-    build: { target: 'es2022', assetsInlineLimit: 0, chunkSizeWarningLimit: 900, reportCompressedSize: true },
+    // artifact mode inlines the woff2 faces as data: URIs (that host may refuse font files)
+    build: { target: 'es2022', assetsInlineLimit: mode === 'artifact' ? 40000 : 0, chunkSizeWarningLimit: 900, reportCompressedSize: true },
     plugins: [{
       name: 'launch-html',
       transformIndexHtml(html: string) {

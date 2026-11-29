@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
-import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { blobFreeImages } from './gltfImages';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
@@ -69,10 +69,15 @@ async function boot() {
   const lowMem = ((navigator as any).deviceMemory ?? 8) <= 4;
   const tier = params.get('tier') === 'lo' || params.get('tier') === 'hi' ? params.get('tier')! : (Math.max(screen.width, screen.height) < 900 || lowMem ? 'lo' : 'hi');
   const manifest = await fetch('models/manifest.json').then((r) => r.json()).catch(() => ({} as Record<string, number>));
-  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  const gltfP = loader.loadAsync(`models/bottle.${tier}.glb`, (e) => setLoad(0.92 * e.loaded / (e.total || manifest[tier] || 2e6)));
+  // artifact build (vite --mode artifact): that host serves no .glb/.hdr and allows no blob: fetches or WASM, so the same
+  // bytes ship as .wasm files, textures decode without blob: URLs, and the models carry no meshopt compression
+  const ART = import.meta.env.MODE === 'artifact', bin = ART ? '.wasm' : '';
+  const loader = new GLTFLoader();
+  if (ART) blobFreeImages(loader);
+  else loader.setMeshoptDecoder((await import('three/examples/jsm/libs/meshopt_decoder.module.js')).MeshoptDecoder);
+  const gltfP = loader.loadAsync(`models/bottle.${tier}.glb${bin}`, (e) => setLoad(0.92 * e.loaded / (e.total || manifest[tier] || 2e6)));
   const pmrem = new THREE.PMREMGenerator(renderer);
-  const envP = new RGBELoader().loadAsync('env/studio_small_08_1k.hdr').then((hdr) => { const t = pmrem.fromEquirectangular(hdr).texture; hdr.dispose(); return t; });
+  const envP = new RGBELoader().loadAsync(`env/studio_small_08_1k.hdr${bin}`).then((hdr) => { const t = pmrem.fromEquirectangular(hdr).texture; hdr.dispose(); return t; });
   const texL = new THREE.TextureLoader();
   const oledP = Promise.all(['oled_01_telemetry', 'oled_02_fueling', 'oled_03_recovery'].map((n) => texL.loadAsync(`oled/${n}.png`).then((t) => {
     t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t;

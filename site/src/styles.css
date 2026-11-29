@@ -137,6 +137,11 @@ html.gl .scroll-cue.gone { opacity: 0; pointer-events: none; }
   html.gl #act-specs .copy { top: auto; max-width: none; justify-content: flex-start; overflow-y: auto; overscroll-behavior: contain;
     padding: 34px max(20px, env(safe-area-inset-right, 0px)) calc(22px + env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px)); }
   html.gl #act-specs .copy > :first-child, html.gl #act-specs .copy > :last-child { margin-top: 0; margin-bottom: 0; }
+  html.gl #act-specs .copy { height: 60vh; height: 60svh; padding-top: 24px; }
+  html.gl #act-specs .specs { gap: 8px 16px; margin-top: 4px; }
+  html.gl #act-specs .specs dt, html.gl #act-specs .specs dd { font-size: 12.5px; line-height: 1.4; }
+  html.gl #act-specs .reserve { margin-top: 18px; }
+  html.gl #act-specs .status-note { margin-top: 12px; font-size: 10px; }
   html.gl h1 { margin-bottom: 12px; }
   html.gl h2 { margin-bottom: 10px; }
   html.gl .body { font-size: 15px; line-height: 1.5; max-width: none; }

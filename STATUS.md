@@ -13,11 +13,11 @@ Owner decision: brand name **Hygieia**, custom letterforms for the hydration / o
 - `python3 brand/make_wordmark.py` → `wordmark 4584 x 724 units, path 3049 chars`. The font loads in Chromium (`document.fonts.check('48px HM')` → true); specimen screenshot inspected.
 - `cd site && npm run build` → `tsc` clean; JS gzip 199,187 B. On the same tree without this change it is 197,207 B, so the wordmark adds 1,980 B (budget 307,200 B).
 - Playwright, built site, 1440×900 and 390×844 at 2×: top-bar wordmark 101×16 px, colour rgb(255, 255, 255), title `39°F · 72% · HYGIEIA`, overflowX 0. JS off: `<h1>` wordmark 324×51 (desktop) / 172×27 (phone), white, title `HYGIEIA — concept`. Screenshots inspected.
-- `cd tests && node site.js --shots`: see the result line below (filled in after the run).
+- `cd tests && node site.js --shots` → **85/88**. The 3 failures are desktop C6, phone C6 (form submit → `paired-demo`) and axe color-contrast on the active chapter chip; none touches the brand (below).
 
 **Found, not caused by this change (present on the unchanged tree too)**
 - axe `color-contrast` on the active chapter chip `button[data-d="0"]`: #F5F7FA on #00E5FF = 1.43:1. Reproduced 3/3 with and without the brand change.
-- `desktop C6 form pinned on screen, submit -> PAIRED` fails on both trees.
+- `desktop C6 form pinned on screen, submit -> PAIRED` fails on both trees. `phone C6` failed in the final run; the baseline run timed out before reaching it, so its baseline state is UNPROVEN (same check, same `paired-demo` result).
 
 **UNPROVEN**
 - Trademark clearance. Web search found several HYGIEIA marks: Hygieia, Inc. (Class 10 medical apparatus), JCS-Echigo (detergents), The Dreaming Company (Class 3) and **Hygieia Hydration LLC** (Johns Creek, GA; one USPTO filing, goods not shown; markinton.com is blocked from this container). No source checked the USPTO record. A health-adjacent hydration product next to those marks is a real risk until a USPTO search (classes 9, 10, 21) clears it.

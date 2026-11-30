@@ -22,7 +22,9 @@ Owner decision: brand name **Hygieia**, custom letterforms for the hydration / o
 **UNPROVEN**
 - Trademark clearance. Web search found several HYGIEIA marks: Hygieia, Inc. (Class 10 medical apparatus), JCS-Echigo (detergents), The Dreaming Company (Class 3) and **Hygieia Hydration LLC** (Johns Creek, GA; one USPTO filing, goods not shown; markinton.com is blocked from this container). No source checked the USPTO record. A health-adjacent hydration product next to those marks is a real risk until a USPTO search (classes 9, 10, 21) clears it.
 - Small-size read: at 16 px high the pore gaps are about 1 px; the letters stay legible, but the membrane detail only shows from about 30 px up.
-- The live claude.ai artifact was not rebuilt or republished in this pass.
+- The new artifact renders correctly on the claude.ai host: not seen from this container. The old artifact (VRS41WM7HysiXzVZcfqaDs) still shows `SMART BOTTLE`; it was left as is on purpose.
+
+- Separate artifact, owner request: `cd site && npm run artifact && cd ../tests && node site_artifact.js` → ALL PASS (titles read `… · HYGIEIA`). Published privately as a new artifact: https://claude.ai/artifact/QLn216Q4jcBiTHU7uorpfu (v1, version id 1796038023-89bc).
 
 **FAKE**: none added.
 **Locks touched**: created DECISIONS.md with the brand-name and wordmark decisions (owner's instruction). No DESIGN_SPEC.md exists yet.

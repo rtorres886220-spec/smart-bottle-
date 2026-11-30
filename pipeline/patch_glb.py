@@ -3,9 +3,9 @@
 # Needs numpy + Pillow only. Refuses a file that already carries the patch marker (asset.extras.sbLaunchPatch),
 # so running it twice cannot compound the scales. build_all.sh runs it right after build_glb.py.
 #
-# 1. P17 lid light ring: X/Z x1.004 (r 0.03095 -> 0.03107, clears P14 at 0.03100), +0.4 mm Y.
+# 1. (retired) P17 lid light ring scale: the SCAD now places it (r 31.25, 244.8-245.6, clear of P14 and P21).
 # 2. P19 display glass: X/Z x1.054 (r 0.0223 -> 0.0235, covers the r 0.0233 AMOLED), +0.2 mm Y (no coplanar faces with P18).
-#    Glass tint [0.02, 0.02, 0.03, 0.05] + clearcoat 1; AMOLED roughness 0.02.
+#    Glass tint [0, 0, 0, 0.015] + clearcoat 1 (edge reflection only); AMOLED roughness 0.02.
 # 3. No KHR_materials_transmission: rings are emissive frosted cyan, the lens is BLEND glass.
 # 4. Neutral tints on the Plastic012A parts, gunmetal BIA strips / neck ring, light accent.
 # 5. Normal + ORM maps rebuilt from the 2K ambientCG sources (assets/tex) as lossless PNG, one ORM per source recipe;
@@ -60,7 +60,7 @@ def scale_part(name, sxz, dy):
             Nn /= np.linalg.norm(Nn, axis=1, keepdims=True); p["attributes"]["NORMAL"] = new_vec3_acc(Nn, False)
         r1 = np.sqrt(P[:, 0] ** 2 + P[:, 2] ** 2).max()
         log.append(f"{name}: r {r0:.5f} -> {r1:.5f}, y {P[:, 1].min():.5f}..{P[:, 1].max():.5f}")
-scale_part("P17_LidLightRing", 1.004, 0.0004)
+# P17 is no longer scaled here: cad/SmartBottle.scad now models it at r 31.25, top 245.6 (0.4 mm under P21).
 scale_part("P19_DisplayGlass", 1.054, 0.0002)
 
 # ---------------------------------------------------------------- 5 COLOR_0 strip
@@ -82,9 +82,9 @@ M[ring]["extensions"]["KHR_materials_emissive_strength"] = {"emissiveStrength": 
 lens = by_name("DEFAULT optical PC clear")[0]
 pbr(lens).update(baseColorFactor=[1.0, 1.0, 1.0, 0.15], roughnessFactor=0.02); M[lens]["alphaMode"] = "BLEND"; M[lens]["name"] = "Optical PC clear BLEND a0.15 r0.02"
 glass = by_name("Sapphire architectural glass")[0]
-pbr(glass)["baseColorFactor"] = [0.02, 0.02, 0.03, 0.05]
+pbr(glass)["baseColorFactor"] = [0.0, 0.0, 0.0, 0.015]   # clarity pass: was [0.02, 0.02, 0.03, 0.05]
 M[glass].setdefault("extensions", {})["KHR_materials_clearcoat"] = {"clearcoatFactor": 1.0, "clearcoatRoughnessFactor": 0.0}
-M[glass]["name"] = "Sapphire glass dark a0.05 r0.02 clearcoat1"
+M[glass]["name"] = "Sapphire glass clear a0.015 r0.02 clearcoat1"
 amoled = by_name("AMOLED")[0]; pbr(amoled)["roughnessFactor"] = 0.02
 TINT = {"Plastic012A LSR silicone": [0.52, 0.52, 0.52, 1.0], "Plastic012A sweat pad": [0.52, 0.52, 0.52, 1.0],
         "Plastic012A soft-touch latch": [0.52, 0.52, 0.52, 1.0], "Plastic012A Tritan satin charcoal": [0.62, 0.62, 0.62, 1.0],

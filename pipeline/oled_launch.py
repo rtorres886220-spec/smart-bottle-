@@ -10,11 +10,11 @@ from PIL import Image, ImageChops, ImageDraw, ImageFont, features
 
 N = 2048; C = N / 2
 FONT_DIR = os.environ.get("SB_FONT_DIR", "/usr/share/fonts/opentype/inter")
-HEAD = (0x00, 0xD8, 0xFF); ARC = (0x00, 0xE5, 0xFF); WHITE = (0xF4, 0xF6, 0xF8); FOOT = (0x8A, 0x93, 0x9E)
+HEAD = (0x00, 0xD8, 0xFF); ARC = (0x00, 0xE5, 0xFF); WHITE = (0xF4, 0xF6, 0xF8); FOOT = (0xB4, 0xBC, 0xC6)   # clarity pass: footer lifted from #8A939E so it survives the screen glass
 ARC_R, ARC_W = 905, 40
 ARC_SWEEP = 275
 ARC_START = 90 + (360 - ARC_SWEEP) / 2          # gap centred at 6 o'clock (PIL angles: 0 = 3 o'clock, clockwise)
-R_SAFE = ARC_R - ARC_W - 60
+R_SAFE = ARC_R - ARC_W - 40                    # clarity pass: 40 px gap to the arc (was 60) for larger rows
 RAQM = features.check("raqm")
 TNUM = {"features": ["tnum"]} if RAQM else {}
 
@@ -48,10 +48,12 @@ def fit(path, rows):
 
 def screen(path, header, center, line1, line2, footer):
     txt = Image.new("RGB", (N, N), 0); d = ImageDraw.Draw(txt)
-    spec = [(620, header, "Bold", 104, HEAD, 10), (965, center, "ExtraBold", 230, WHITE, 0),
-            (1190, line1, "SemiBold", 118, WHITE, 0), (1360, line2, "SemiBold", 118, WHITE, 0),
-            (1590, footer, "Medium", 100, FOOT, 6)]
-    rows = []
+    # clarity pass: rows pulled toward the centre (wider chords), body rows SemiBold 118 -> Bold 150,
+    # footer Medium 100 -> SemiBold 120; each row still shrinks until it fits inside the arc
+    spec = [(600, header, "Bold", 112, HEAD, 10), (935, center, "ExtraBold", 236, WHITE, 0),
+            (1160, line1, "Bold", 150, WHITE, 0), (1335, line2, "Bold", 150, WHITE, 0),
+            (1535, footer, "SemiBold", 120, FOOT, 4)]
+    rows = []; sizes = []
     for y, text, weight, size, fill, track in spec:   # shrink a row until it fits the chord inside the arc
         while True:
             fnt = f(weight, size); w = width(d, text, fnt, track); h = size * 0.73
@@ -59,8 +61,8 @@ def screen(path, header, center, line1, line2, footer):
             if w / 2 <= half or size <= 60:
                 break
             size -= 2
-        line(d, y, text, fnt, fill, track); rows.append((y, h, w))
-    fit(path, rows)
+        line(d, y, text, fnt, fill, track); rows.append((y, h, w)); sizes.append(size)
+    fit(path, rows); print(os.path.basename(path), "row sizes px:", sizes)
     S = 4                                   # arc drawn 4x supersampled, then LANCZOS down
     lay = Image.new("RGB", (N * S, N * S), 0); dd = ImageDraw.Draw(lay)
     R, W = ARC_R * S, ARC_W * S; CC = C * S

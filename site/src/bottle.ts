@@ -60,8 +60,9 @@ export class Bottle {
       this.delta.set(node, new THREE.Vector3(v[n - 3] - v[0], v[n - 2] - v[1], v[n - 1] - v[2]));
     }
 
-    this.halo('P17_LidLightRing', 0.2456, 0.0318);
-    this.halo('P20_DisplayLightRing', 0.2530, 0.0318);
+    // soft glow shells hugging the blades (r 31.25 mm, 0.8 mm tall): 0.35 mm outside, 3.4 mm tall, Gaussian falloff
+    this.halo('P17_LidLightRing', 0.2452, 0.0316);
+    this.halo('P20_DisplayLightRing', 0.2530, 0.0316);
   }
 
   private oledShader(mat: THREE.MeshStandardMaterial, oled: THREE.Texture[]) {
@@ -83,9 +84,9 @@ export class Bottle {
     const node = this.parts.get(name); if (!node) return;
     const mat = new THREE.ShaderMaterial({
       vertexShader: HALO_VS, fragmentShader: HALO_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-      uniforms: { uColor: { value: new THREE.Color(0x00e5ff) }, uOpacity: { value: 0.45 } },
+      uniforms: { uColor: { value: new THREE.Color(0x00e5ff) }, uOpacity: { value: 0.38 } },
     });
-    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.0065, 160, 1, true), mat);
+    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.0034, 240, 1, true), mat);
     mesh.position.y = y; mesh.renderOrder = 10; mesh.name = name + '_halo';
     node.add(mesh);
   }

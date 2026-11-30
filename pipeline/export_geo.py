@@ -3,6 +3,8 @@
 # exploded-view offsets that the SCAD echoes, writes assets/geo/layout.json and splits the layout into
 # assets/geo/P<k>[_<sub>].stl, each moved back to bottle coordinates.
 # Usage: python3 pipeline/export_geo.py [--skip-openscad]   (skip: reuse assets/geo/P24.stl)
+#        python3 pipeline/export_geo.py --parts 17,20,21   (re-export only these single-region parts, `-D part=k`,
+#        already in bottle coordinates; seconds instead of the full layout render)
 import json
 import os
 import re
@@ -40,8 +42,25 @@ def canonical(mesh):
     return out
 
 
+def export_parts(ks):
+    regions = json.load(open(os.path.join(GEO, "layout.json")))["regions"]
+    for k in ks:
+        subs = [sub for (kk, sub) in regions if kk == k]
+        if subs != [0] and subs != [None] and subs != [""]:
+            sys.exit(f"export_geo: P{k} has material sub-regions {subs}; use the full export")
+        out = os.path.join(GEO, f"P{k}.stl")
+        r = subprocess.run(["openscad", "-D", f"part={k}", "-o", out, SCAD], capture_output=True, text=True, check=False)
+        if r.returncode != 0:
+            sys.exit(f"export_geo: openscad part={k} failed ({r.returncode}):\n{r.stderr[-2000:]}")
+        part = trimesh.load(out, process=False); part.merge_vertices(); part = canonical(part); part.export(out)
+        print(f"P{k}", {"tris": len(part.faces), "watertight": bool(part.is_watertight), "vol": round(float(part.volume), 2),
+                        "zmin": round(float(part.bounds[0, 2]), 2), "zmax": round(float(part.bounds[1, 2]), 2)})
+
+
 def main():
     os.makedirs(GEO, exist_ok=True)
+    if "--parts" in sys.argv:
+        return export_parts([int(x) for x in sys.argv[sys.argv.index("--parts") + 1].split(",")])
     if "--skip-openscad" not in sys.argv:
         r = subprocess.run(["openscad", "-D", "part=24", "-o", LAYOUT_STL, SCAD], capture_output=True, text=True, check=False)
         if r.returncode != 0:

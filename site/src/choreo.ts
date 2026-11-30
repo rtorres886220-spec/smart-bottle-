@@ -16,7 +16,8 @@ export interface Pose {
 }
 
 const A1: Pose = { tx: 0, ty: 0.125, tz: 0, h: 0.355, el: 8, ry: -0.40, rx: 0.08, sx: 0.16, msx: -0.30, mh: 0.30, explode: 0, base: 0 };
-const A2: Pose = { tx: 0, ty: 0.247, tz: 0.004, h: 0.138, el: 42, ry: -0.30, rx: 0.0, sx: 0.36, msx: -0.28, mh: 0.105, explode: 0, base: 0 };
+// A2 clarity pass: h 0.138 -> 0.120, el 42 -> 37 deg, mh 0.105 -> 0.094, msx -0.28 -> -0.22 (closer, less steep; phone cap clear of the left edge)
+const A2: Pose = { tx: 0, ty: 0.248, tz: 0.004, h: 0.120, el: 37, ry: -0.30, rx: 0.0, sx: 0.36, msx: -0.22, mh: 0.094, explode: 0, base: 0 };
 const A3: Pose = { tx: 0.004, ty: 0.162, tz: 0.02, h: 0.215, el: 6, ry: -0.62, rx: 0.03, sx: -0.20, msx: 0, mh: 0.17, explode: 0, base: 0 };
 const A4: Pose = { tx: 0, ty: 0.272, tz: 0, h: 0.80, el: 7, ry: -0.40, rx: 0.0, sx: 0.16, msx: 0, mh: 0.74, explode: 1, base: 0 };
 const A4x: Pose = { ...A4, explode: 0 };

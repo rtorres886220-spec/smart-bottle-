@@ -45,7 +45,7 @@ async function boot() {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.25;
+  renderer.toneMappingExposure = 1.15;   // clarity pass (was 1.25): with the 0.9 OLED emissive the screen sits at ~1.0x, no edge blow-out
   const DPR_CAP = Math.min(window.devicePixelRatio || 1, 2);
   let dpr = DPR_CAP;
   renderer.setPixelRatio(dpr);
@@ -241,14 +241,20 @@ async function boot() {
   }
 
   // ------------------------------------------------------------------ adaptive DPR (both directions)
-  let frames = 0, winStart = performance.now(), good = 0;
+  // Drops need two slow 1 s windows in a row (one scroll hitch no longer costs resolution); recovery needs two
+  // steady windows at >= 54 fps (was three in a row above 57, which a 55-57 fps machine never reached), and a
+  // middling window only pauses the count instead of resetting it. 0.25 steps, 2 s between changes.
+  let frames = 0, winStart = performance.now(), good = 0, bad = 0, lastChange = 0;
   function adapt(now: number) {
     frames++; const el = now - winStart; if (el < 1000) return;
     const fps = frames * 1000 / el; frames = 0; winStart = now;
-    if (document.hidden || now - t0 < 2500 || params.has('fixdpr')) return;
-    if (fps < 48 && dpr > 1) { dpr = Math.max(1, dpr - 0.25); good = 0; renderer.setPixelRatio(dpr); resize(); }
-    else if (fps > 57) { if (++good >= 3 && dpr < DPR_CAP) { dpr = Math.min(DPR_CAP, dpr + 0.25); good = 0; renderer.setPixelRatio(dpr); resize(); } }
-    else good = 0;
+    if (document.hidden || now - t0 < 2500 || params.has('fixdpr')) { good = bad = 0; return; }
+    if (fps < 45) { bad++; good = 0; } else if (fps >= 54) { good++; bad = 0; } else bad = 0;
+    if (now - lastChange < 2000) return;
+    let next = dpr;
+    if (bad >= 2 && dpr > 1) next = Math.max(1, dpr - 0.25);
+    else if (good >= 2 && dpr < DPR_CAP) next = Math.min(DPR_CAP, dpr + 0.25);
+    if (next !== dpr) { dpr = next; good = bad = 0; lastChange = now; renderer.setPixelRatio(dpr); resize(); }
   }
 
   const t0 = performance.now(); let prevT = t0;

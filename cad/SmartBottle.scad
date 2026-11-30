@@ -269,9 +269,11 @@ ACCENT_SLOT = 0.6;                 // slot depth
 ACCENT_EMBED = 0;                  // audit: bar rests on slot floor (was 0.05 overlap)
 
 LID_LED_RING_R0 = 30.45;
-LID_LED_RING_R1 = 30.95;
+LID_LED_RING_R1 = 31.25;          // ring fix: 0.25 mm proud of the Ø62 lid (was 30.95 + GLB patch x1.004)
 LID_LED_RING_Z0 = 244.8;           // pass 9: 0.8 mm light blade
-LID_LED_RING_Z1 = 245.6;
+LID_LED_RING_Z1 = 245.6;           // 0.4 mm below the knurl ring's bottom face (246): no coplanar faces
+LIGHT_RING_FN = 240;               // ring fix: smooth silhouette on both light blades (was $fn 96)
+BLADE_R1 = LID_R + 0.25;           // ring fix: #20 outer face 0.25 mm proud of the knurl teeth and bezel (was LID_R + 0.03)
 
 DISPLAY_D = 48.6;
 DISPLAY_Z0 = 244.6;
@@ -291,8 +293,8 @@ RECESS_GLASS = 1.5;                // sapphire sits 1.5 below the bezel top
 KNURL_Z1 = GLASS_Z1 + RECESS_GLASS; // 256.9 (was 255; +1.9 mm overall)
 BEZEL_CHAMFER = 1.6;
 KNURL_ID = 49;
-KNURL_TEETH = 89;                  // Odd count: 90 aligned star vertices with the $fn=96 bore (non-manifold)
-KNURL_DEPTH = 0.55;
+KNURL_TEETH = 199;                 // ring fix: 199 fine helical flutes (was 89); odd count keeps star vertices off the $fn=96 bore. A/B at Act 1/2 distance: no white hatching
+KNURL_DEPTH = 0.45;                // ring fix: was 0.55, keeps the flank angle sane at the 0.98 mm pitch
 
 // ---------------------------------------------------------------------------
 // EXPLODED-VIEW OFFSETS (full exploded values; multiplied by EXPLODE_ENABLE)
@@ -810,7 +812,7 @@ module part_button_accent()   // recessed ACCENT_RECESS below the latch face, si
     accent_arc(ACCENT_H, ACCENT_RECESS, ACCENT_SLOT + ACCENT_EMBED);
 
 module part_lid_light_ring() {
-    rotate_extrude(convexity = 4)
+    rotate_extrude(convexity = 4, $fn = LIGHT_RING_FN)
         polygon(points = [
             [LID_LED_RING_R0, LID_LED_RING_Z0], [LID_LED_RING_R1, LID_LED_RING_Z0],
             [LID_LED_RING_R1, LID_LED_RING_Z1], [LID_LED_RING_R0, LID_LED_RING_Z1]
@@ -841,10 +843,10 @@ module part_display_glass() {
 }
 
 module part_display_light_ring()   // pass 9: upper 0.8 mm light blade under the bezel
-    rotate_extrude(convexity = 4)
+    rotate_extrude(convexity = 4, $fn = LIGHT_RING_FN)
         polygon(points = [
-            [BLADE_CORE_R + 0.05, BLADE_Z0 + 0.02], [LID_R + 0.03, BLADE_Z0 + 0.02],
-            [LID_R + 0.03, BLADE_Z1 - 0.02], [BLADE_CORE_R + 0.05, BLADE_Z1 - 0.02]
+            [BLADE_CORE_R + 0.05, BLADE_Z0 + 0.02], [BLADE_R1, BLADE_Z0 + 0.02],
+            [BLADE_R1, BLADE_Z1 - 0.02], [BLADE_CORE_R + 0.05, BLADE_Z1 - 0.02]
         ]);
 
 function knurl_points() =

@@ -1,4 +1,44 @@
-# SmartBottle — STATUS (launch site, updated 2026-11-29)
+# SmartBottle — STATUS (launch site, updated 2026-11-30)
+
+## Ring + cap-screen clarity pass (2026-11-30)
+Locks not loaded (no DECISIONS.md / DESIGN_SPEC.md). The owner approved the geometry edits to P17 / P20 / P21.
+
+### PROVEN
+- Geometry (cad/SmartBottle.scad → `python3 pipeline/export_geo.py --parts 17,20,21`, OpenSCAD 2021.01). The new `--parts` mode reproduced the old P21 exactly before any change: 10,820 tris, watertight, volume 11,836.6 mm³.
+  - P17: r 30.45–31.25 mm (0.25 mm proud of the Ø62 lid), z 244.8–245.6, so there is a 0.4 mm gap under P21's bottom face at 246.0. The old patch_glb.py P17 scale, which had caused the coplanar faces, is retired. 1,920 tris, watertight.
+  - P20: outer r 31.25 mm (was 31.03), proud of the knurl teeth and bezel (r 31.00), z 252.62–253.38. 1,920 tris, watertight.
+  - Both rings: $fn 240 (were 96, read back as 118–120 segments).
+  - P21 knurl: 199 helical flutes × 0.45 mm (was 89 × 0.55). 21,820 tris, watertight. An A/B at Act 1 and Act 2 distance showed the 199-flute ring reads as even fine knurl, while the 89-flute ring shows bold white hatching (comparison crops were made in the session scratchpad).
+- GLB: build_glb.py + patch_glb.py → SmartBottle.glb 20.6 MB. `cd tests && node validate.js ../SmartBottle.glb` → 0 errors / 0 warnings / 0 infos / 0 hints.
+- Screen:
+  - OLED emissive strength 1.6 → 0.9 (pipeline/config.py; also feeds the Cycles renders). toneMappingExposure 1.25 → 1.15, so the total is ≈1.04×.
+  - P19 glass baseColorFactor [0, 0, 0, 0.015] with clearcoat 1 kept.
+  - OLED rows are larger and bolder (`python3 pipeline/oled_launch.py ui` prints the sizes):
+    - telemetry: 104/204/118/118/100 → 112/208/134/146/120 px
+    - fueling footer: 74 → 88 px
+    - recovery footer: 96 → 112 px
+    - body rows: SemiBold → Bold; footer: Medium → SemiBold, colour #B4BCC6
+- Act 2 camera: h 0.138 → 0.120, elevation 42° → 37°, phone mh 0.105 → 0.094, phone msx −0.28 → −0.22.
+- Adaptive DPR: drops need 2 consecutive windows under 45 fps; recovery needs 2 windows at ≥ 54 fps (was 3 in a row above 57, with any middling window resetting the count); 2 s between changes.
+- Glow shells: additive (depthWrite false) open cylinders at r 31.6 mm, 3.4 mm tall, 240 segments, opacity 0.38, centred on P17 (245.2) and P20 (253.0). The old shells were 6.5 mm tall at r 31.8 and centred 0.4 mm off P17.
+- Site build: `cd site && npm run models && npm run build` → all budgets OK (bottle.hi.glb 4,437,568 B; OLED faces 629,315 B; JS gzip 309,473 B).
+- Tests: `cd tests && node site.js --shots` → 102 PASS / 6 FAIL (log tests/out/site_run.log). Every act 1 / act 2 check passes on desktop and phone, with 0 console errors and no horizontal overflow. None of the 6 FAILs involves files changed in this pass:
+  - 2× "reserve shows the confirmation": the test still expects "You’re on the early-access list."; the owner's copy is now "You’re on the list."
+  - phone act 6 "copy in the lower 44%": the 2026-11-30 phone layout fix gives the specs panel 60svh on purpose.
+  - desktop + phone act 5 "only its copy block is visible" (0.85) and phone act 5 top +2.6 px: the test stop p=0.82 falls inside act 5's fade-out (OUT_END 0.845 − 0.035). copyAlpha = 1 − smooth(0.286) = 0.85, and the 18 px × 0.15 slide = 2.7 px. This has been the case since e7ea193.
+- Artifact: `npm run artifact`, published as Version 3 of the claude.ai artifact. It loaded in headless Chromium with 0 errors, desktop and phone.
+
+### UNPROVEN
+- How it looks on a real GPU and real phone (all renders here are SwiftShader at DPR 2, pinned with ?fixdpr). The DPR recovery path is not exercised by the tests.
+- preview/, kit/ and the Cycles renders were not rebuilt from the new GLB (tests/run.js not re-run).
+
+### BLOCKED
+- None.
+
+### Next action
+- Update the 3 stale test expectations (confirmation string, phone act 6 panel, act 5 stop → 0.80) if the owner agrees.
+
+## Earlier ledger (2026-11-29)
 
 ## Launch site: scroll story (replaces the "object is the interface" build in site/)
 Locks not loaded (no DECISIONS.md / DESIGN_SPEC.md). The brief's tokens and copy were used word for word.

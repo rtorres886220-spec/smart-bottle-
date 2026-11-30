@@ -27,6 +27,18 @@ Settings, read at build time from `site/.env` or the shell (see `.env.example`):
 
 `dist/` is static and uses relative paths. Serve `.glb` as `model/gltf-binary` and `.hdr` as `application/octet-stream`.
 
+Cloudflare Pages (Git integration), Settings → Build:
+
+| Setting | Value |
+|---|---|
+| Root directory | `site` |
+| Build command | `npm run build` |
+| Build output directory | `dist` |
+| Env vars | `BRAND_NAME`, `SITE_URL`, `WAITLIST_ENDPOINT` as above |
+
+The root directory must be `site`. Left at the repo root, Pages finds `requirements.txt` (the CAD/render pipeline) and
+runs `pip install` before anything else; the site does not use Python. `site/.nvmrc` pins Node 22.
+
 ## The six acts (`src/choreo.ts`)
 
 | Act | Scroll | What moves |

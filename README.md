@@ -10,9 +10,9 @@ Blender Cycles showcase renders, and a downloadable web kit.
 | `cad/SmartBottle.scad` | The only CAD source. `-D part=k` renders part k, `part=24` the material export layout |
 | `assets/geo/` | Per-region STLs split from `part=24`, plus `layout.json` (regions, grid, explode offsets echoed by the SCAD) |
 | `assets/tex/` | ambientCG 2K maps (Color, NormalGL, Roughness, Metalness) used by the GLB |
-| `ui/` | The three 2048 × 2048 OLED screen textures (demo telemetry) |
-| `SmartBottle.glb` | The web model: 21 parts, 22 materials, 33 textures, `Explode` clip 0 → 2 s |
-| `site/` | The WebGL website where the bottle is the whole interface (spec: `SITE_PROMPT.md`, run/deploy: `site/README.md`) |
+| `ui/` | 2048 × 2048 OLED screen faces: `oled_0[1-3]_*.png` (launch site + GLB, `pipeline/oled_launch.py`) and the older three used by the renders |
+| `SmartBottle.glb` | The web model: 21 parts, 22 materials, `Explode` clip 0 → 2 s. Built by `build_glb.py`, then fixed by `patch_glb.py` (PNG normal/ORM maps, launch materials) |
+| `site/` | The launch website: a scroll-driven 3D story of the bottle (run/deploy: `site/README.md`). `SITE_PROMPT.md` describes the earlier interactive build it replaced |
 | `preview/` | The claude.ai artifact page; the model is split into `.gltf.json` + `.buf.wasm` + `tex/` for the artifact's CSP |
 | `renders/` | Cycles renders (`*_rgba.png` intermediates are not tracked) |
 | `kit/` | Sources for the web kit that only live in the kit (README, Three.js example) |

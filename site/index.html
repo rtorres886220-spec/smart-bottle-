@@ -3,134 +3,123 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SMART BOTTLE — concept</title>
-<meta name="description" content="A concept smart bottle you operate like the object itself: twist the ring, grip the strips, pour, take it apart. All readings are demo data.">
-<meta name="theme-color" content="#000000">
+<title>%BRAND% — Precision Athlete Hydration</title>
+<meta name="description" content="Designed to analyze what's in your drink, sample sweat salt, check two-hand hydration telemetry, and estimate gut load—all inside a double-wall steel and titanium design.">
+<meta name="theme-color" content="#050608">
 <meta property="og:type" content="website">
-<meta property="og:title" content="SMART BOTTLE — concept">
-<meta property="og:description" content="The object is the interface. Twist, grip, pour, take it apart. Concept, demo data.">
-<meta property="og:image" content="img/01_Hero_Full_Body.jpg">
+<meta property="og:site_name" content="%BRAND%">
+<meta property="og:title" content="%BRAND% — Measure what you lose. Match what you drink.">
+<meta property="og:description" content="Designed to analyze what's in your drink, sample sweat salt, check two-hand hydration telemetry, and estimate gut load—all inside a double-wall steel and titanium design.">
+<meta property="og:image" content="%SITE_URL%img/01_Hero_Full_Body.jpg">
+<meta property="og:image:width" content="1600">
+<meta property="og:image:height" content="2000">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
-<script>document.documentElement.classList.add('js', 'booting'); setTimeout(function () { var h = document.documentElement; if (!h.classList.contains('gl')) { h.classList.remove('booting'); h.classList.add('no-gl'); } }, 9000);</script>
-<link rel="stylesheet" href="/src/styles.css">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23050608'/%3E%3Ccircle cx='32' cy='32' r='19' fill='none' stroke='%2300E5FF' stroke-width='5'/%3E%3Ccircle cx='32' cy='32' r='9' fill='%2300E5FF' opacity='.35'/%3E%3C/svg%3E">
+<script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
-<div id="cursor" aria-hidden="true"><i></i><b></b></div>
-<div id="veil" aria-hidden="true"></div>
-<div id="lost" hidden><button type="button">SIGNAL LOST — TAP TO RECONNECT</button></div>
-<div id="live" class="sr-only" aria-live="polite"></div>
+<header class="top">
+  <a class="wordmark" href="#act-hero">%BRAND_MARK%</a>
+  <nav aria-label="Page">
+    <a href="#act-specs" data-goto="specs">Specs</a>
+    <a href="#act-reserve" data-goto="reserve">Reserve</a>
+  </nav>
+</header>
 
-<!-- The mirror: real HTML for every chapter and verb. It is the crawlable content, the screen-reader / keyboard path
-     while the 3D bottle runs (visually hidden; a focused control shows as a chip), and the no-WebGL / no-JS page. -->
-<main id="mirror">
-  <header id="intro">
-    <h1>Smart Bottle <span class="tag">concept</span></h1>
-    <p class="fb-only">This site is a 3D bottle you operate directly. Your browser can't show it right now, so here are the renders and the same chapters.</p>
-    <p class="gl-only">An interactive 3D bottle. The arrow keys or scroll wheel twist its ring to choose a chapter, Enter opens it, Escape goes back, M toggles sound. Every action also has a control here.</p>
-    <p>Concept product. Every reading is demo data. Not a medical device.</p>
-    <div class="gl-only">
-      <button type="button" data-verb="TWIST" data-arg="-1">Twist the ring back</button>
-      <button type="button" data-verb="TWIST" data-arg="1">Twist the ring forward</button>
-      <button type="button" data-verb="SELECT">Press the flip button</button>
-      <button type="button" data-verb="BACK">Back</button>
-      <button type="button" data-verb="SOUND">Sound on or off</button>
-      <button type="button" data-verb="RESET">Reset</button>
+<div id="stage" aria-hidden="true">
+  <canvas id="gl"></canvas>
+  <svg id="beam" class="beam"><defs><linearGradient id="beam-g" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".05"/><stop offset="1" stop-color="#FFFFFF" stop-opacity=".015"/></linearGradient></defs><polygon fill="url(#beam-g)"/></svg>
+  <div id="proj" class="proj">
+    <img src="oled/oled_01_telemetry.png" alt="" width="2048" height="2048" decoding="async">
+    <img src="oled/oled_02_fueling.png" alt="" width="2048" height="2048" decoding="async">
+    <img src="oled/oled_03_recovery.png" alt="" width="2048" height="2048" decoding="async">
+  </div>
+  <svg id="leaders" class="leaders"></svg>
+</div>
+
+<div id="curtain" class="curtain" aria-hidden="true">
+  <div class="curtain-mark">%BRAND_MARK%</div>
+  <div class="curtain-bar"><i></i></div>
+</div>
+
+<main id="story">
+  <section class="act" id="act-hero" data-side="left" aria-labelledby="h-hero">
+    <figure class="fb"><img src="img/01_Hero_Full_Body.jpg" width="1600" height="2000" alt="The bottle on its charging dock: black eight-sided body, two brushed titanium strips, a cyan-lit cap with a round display."></figure>
+    <div class="copy">
+      <h1 id="h-hero">Measure what you lose. Match what you drink.</h1>
+      <p class="body">Designed to analyze what's in your drink, sample sweat salt, check two-hand hydration telemetry, and estimate gut load—all inside a double-wall steel and titanium design.</p>
     </div>
-  </header>
-
-  <section id="ch-home" aria-labelledby="h-home">
-    <h2 id="h-home">1 · Home</h2>
-    <p>The bottle stands in the void. Its cap screen shows live telemetry: 39°F, −14.2 kJ, sweat sodium 1,140 mg/L, gut load 78% clear, 45% of a 64 oz goal. Demo data.</p>
-    <figure class="fb-only"><img src="img/01_Hero_Full_Body.jpg" width="1600" height="2000" alt="The bottle on its charging dock: black faceted chassis, two electrode strips, a cyan-lit cap with a round screen."></figure>
-    <button type="button" class="gl-only" data-verb="JUMP" data-arg="0">Go to Home</button>
   </section>
 
-  <section id="ch-grip" aria-labelledby="h-grip">
-    <h2 id="h-grip">2 · Grip</h2>
-    <p>Hold both electrode strips for two seconds and the cap reads grip readiness: CNS 96%, HRV 74 ms. Concept, demo data.</p>
-    <button type="button" class="gl-only" data-verb="JUMP" data-arg="1">Go to Grip</button>
-    <button type="button" class="gl-only" data-verb="HOLD" data-arg="strips">Scan grip</button>
+  <section class="act" id="act-crown" data-side="left" aria-labelledby="h-crown">
+    <figure class="fb"><img src="img/02_Cap_OLED_Macro.jpg" width="2048" height="2048" loading="lazy" alt="Close-up of the cap: grooved dial, cyan light rings and the round display under sapphire glass."></figure>
+    <div class="copy">
+      <h2 id="h-crown">Read at full pace.</h2>
+      <p class="body">A 46.6 mm AMOLED screen sits recessed under sapphire glass on the lid, controlled by a grooved rotating dial—never a wet touchscreen. It displays drink cooling, 2:1 carb targets, and post-session recovery metrics.</p>
+    </div>
   </section>
 
-  <section id="ch-sweat" aria-labelledby="h-sweat">
-    <h2 id="h-sweat">3 · Sweat</h2>
-    <p>Press the thumb pad for one and a half seconds: sweat sodium 1,140 mg/L. Concept, demo data.</p>
-    <figure class="fb-only"><img src="img/02_Cap_OLED_Macro.jpg" width="2048" height="2048" loading="lazy" alt="Close-up of the cap screen: cyan arc gauge and telemetry lines on black."></figure>
-    <button type="button" class="gl-only" data-verb="JUMP" data-arg="2">Go to Sweat</button>
-    <button type="button" class="gl-only" data-verb="HOLD" data-arg="pad">Read sweat</button>
+  <section class="act" id="act-grip" data-side="right" aria-labelledby="h-grip">
+    <div class="copy">
+      <h2 id="h-grip">Hold with both hands to scan.</h2>
+      <p class="body">Touching the titanium side strips with one hand and the metal neck collar with the other closes the circuit for body-water balance and heart rhythm (HRV)—while built-in strain sensors track grip fatigue and the thumb pad samples palm sweat salt and lactate.</p>
+    </div>
   </section>
 
-  <section id="ch-pour" aria-labelledby="h-pour">
-    <h2 id="h-pour">4 · Pour</h2>
-    <p>Flip the lid, pour water, electrolyte or protein, and the spectrometer in the base reads it. Protein opens the recovery window: 34 g, leucine 3.2 g. Demo data.</p>
-    <figure class="fb-only"><img src="img/04_Base_Internals_Macro.jpg" width="1800" height="1500" loading="lazy" alt="Cutaway of the base: spectrometer puck, Qi2 coil and dock."></figure>
-    <button type="button" class="gl-only" data-verb="JUMP" data-arg="3">Go to Pour</button>
-    <button type="button" class="gl-only" data-verb="POUR" data-arg="water">Pour water</button>
-    <button type="button" class="gl-only" data-verb="POUR" data-arg="electrolyte">Pour electrolyte</button>
-    <button type="button" class="gl-only" data-verb="POUR" data-arg="protein">Pour protein</button>
-    <button type="button" class="gl-only" data-verb="POUR" data-arg="out">Empty the bottle</button>
-  </section>
-
-  <section id="ch-anatomy" aria-labelledby="h-anatomy">
-    <h2 id="h-anatomy">5 · Anatomy</h2>
-    <p>The bottle comes apart into its 21 parts, stacked as an index.</p>
-    <figure class="fb-only"><img src="img/03_Exploded_Assembly.jpg" width="1300" height="2000" loading="lazy" alt="Exploded view: dock, base, coil, spectrometer, shell, vessel and the lid stack floating apart."></figure>
-    <button type="button" class="gl-only" data-verb="JUMP" data-arg="4">Go to Anatomy</button>
-    <button type="button" class="gl-only" data-verb="EXPLODE" data-arg="-1">Explode or assemble</button>
-    <ol class="parts">
-      <li><button type="button" data-verb="PART" data-arg="1">#1 Dock: charging dock</button></li>
-      <li><button type="button" data-verb="PART" data-arg="2">#2 LSR base: overmolded silicone bumper</button></li>
-      <li><button type="button" data-verb="PART" data-arg="3">#3 Qi2 coil: wireless charging, NFC ring</button></li>
-      <li><button type="button" data-verb="PART" data-arg="4">#4 Spectrometer: internal liquid spectrometer</button></li>
-      <li><button type="button" data-verb="PART" data-arg="5">#5 Outer shell: hollow faceted chassis</button></li>
-      <li><button type="button" data-verb="PART" data-arg="6">#6 BIA strips: exterior electrode strips</button></li>
-      <li><button type="button" data-verb="PART" data-arg="7">#7 Sweat pad: thumb sweat sensor pad</button></li>
-      <li><button type="button" data-verb="PART" data-arg="8">#8 Inner vessel: single-wall vessel</button></li>
-      <li><button type="button" data-verb="PART" data-arg="9">#9 Neck ring: steel neck ring</button></li>
-      <li><button type="button" data-verb="PART" data-arg="10">#10 Seal collar: collar, visual threads</button></li>
-      <li><button type="button" data-verb="PART" data-arg="11">#11 O-ring: collar seal</button></li>
-      <li><button type="button" data-verb="PART" data-arg="12">#12 Sensor lens: lid optical sensor</button></li>
-      <li><button type="button" data-verb="PART" data-arg="13">#13 Lid PCB: lid electronics, and the colophon</button></li>
-      <li><button type="button" data-verb="PART" data-arg="14">#14 Lid body: lid housing</button></li>
-      <li><button type="button" data-verb="PART" data-arg="15">#15 Flip button: front latch</button></li>
-      <li><button type="button" data-verb="PART" data-arg="16">#16 Button accent: latch accent</button></li>
-      <li><button type="button" data-verb="PART" data-arg="17">#17 Lid light ring: light blade</button></li>
-      <li><button type="button" data-verb="PART" data-arg="18">#18 Display module: AMOLED cap screen</button></li>
-      <li><button type="button" data-verb="PART" data-arg="19">#19 Display glass: cover glass</button></li>
-      <li><button type="button" data-verb="PART" data-arg="20">#20 Display light ring: upper light blade</button></li>
-      <li><button type="button" data-verb="PART" data-arg="21">#21 Knurl ring: twist ring</button></li>
+  <section class="act" id="act-anatomy" data-side="left" aria-labelledby="h-anatomy">
+    <figure class="fb"><img src="img/03_Exploded_Assembly.jpg" width="1300" height="2000" loading="lazy" alt="Exploded view of all 21 parts stacked vertically, from the dock to the display bezel."></figure>
+    <div class="copy">
+      <h2 id="h-anatomy">Twenty-one modular layers.</h2>
+      <p class="body">Designed around replaceable saliva and breath sensor pods in the cap, a double-wall ceramic-lined core, and an optical scanner in the base—targeted for a port-free, wireless build.</p>
+    </div>
+    <ol class="callouts">
+      <li data-part="P18_DisplayModule">Sapphire screen &amp; dial</li>
+      <li data-part="P13_LidPCB">Saliva &amp; breath sensors</li>
+      <li data-part="P8_InnerVessel">585 mL ceramic liner</li>
+      <li data-part="P6_BIAStrips">Grip &amp; sweat sensors</li>
+      <li data-part="P4_Spectrometer">Optical drink scanner</li>
+      <li data-part="P1_Dock">Wireless charging dock</li>
     </ol>
   </section>
 
-  <section id="ch-inside" aria-labelledby="h-inside">
-    <h2 id="h-inside">6 · Inside</h2>
-    <p>The lid unscrews and you sink through the neck into the liquid. Overhead the surface moves with light; below, the spectrometer lens glows.</p>
-    <button type="button" class="gl-only" data-verb="JUMP" data-arg="5">Go to Inside</button>
+  <section class="act" id="act-base" data-side="right" aria-labelledby="h-base">
+    <figure class="fb"><img src="img/04_Base_Internals_Macro.jpg" width="1800" height="1500" loading="lazy" alt="Cutaway of the base: spectrometer window with gold probe pins, the copper charging coil and dock."></figure>
+    <div class="copy">
+      <h2 id="h-base">Check the mix before you drink.</h2>
+      <p class="body">Light sensors, six gold probes, and cloudiness optics in the base measure drink concentration, sugar, protein load, and mineral solids (TDS)—paired with formula profiles for leucine targets and a UV-C light that cleans the inside. Charged on a wireless pad.</p>
+    </div>
   </section>
 
-  <section id="ch-pair" aria-labelledby="h-pair">
-    <h2 id="h-pair">7 · Pair</h2>
-    <p>The bottle drops onto its dock to pair. Join the launch waitlist: one email when it ships.</p>
-    <button type="button" class="gl-only" data-verb="JUMP" data-arg="6">Go to Pair</button>
-    <form id="pair-form" __FORM_ACTION__>
-      <fieldset __FORM_DISABLED__>
-        <label for="pair-email">Email for the launch waitlist</label>
-        <input id="pair-email" name="email" type="email" required autocomplete="email" placeholder="EMAIL">
-        <button type="submit">PAIR</button>
-      </fieldset>
-      <p class="demo-note fb-only">Demo form: not connected yet, so nothing can be sent.</p>
-    </form>
+  <section class="act" id="act-specs" data-side="right" aria-labelledby="h-specs">
+    <div class="copy">
+      <h2 id="h-specs">Specifications.</h2>
+      <dl class="specs">
+        <div><dt>Capacity</dt><dd>585 mL (20 oz) · Double-wall ceramic-lined target</dd></div>
+        <div><dt>Body</dt><dd>79 mm eight-sided coated steel · 73 mm cage-fit base</dd></div>
+        <div><dt>Height</dt><dd>257 mm (268 mm on the charger) · 21 modeled parts</dd></div>
+        <div><dt>Grip sensors</dt><dd>Two-hand body water &amp; heart rhythm (HRV), grip fatigue, sweat salt</dd></div>
+        <div><dt>Drink sensors</dt><dd>Sugar, protein, acidity, concentration, dissolved solids (TDS) + formula sync</dd></div>
+        <div><dt>Lid &amp; power</dt><dd>46.6 mm sapphire OLED · Grooved dial · UV-C cleaning light · Wireless Qi2 target</dd></div>
+      </dl>
+      <div class="reserve" id="act-reserve">
+        <form id="reserve-form" %FORM_ATTRS% novalidate>
+          <label for="email" class="sr-only">Get early access</label>
+          <div class="field">
+            <input id="email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="you@email.com" required>
+            <input type="hidden" name="source" value="launch_page">
+            <button type="submit">Reserve</button>
+          </div>
+          <p class="form-msg" role="status" aria-live="polite"></p>
+        </form>
+        <p class="status-note">Hardware architecture in active R&amp;D. Visuals and specifications reflect target design; displayed readings are modeled examples subject to engineering validation. Not a medical device.</p>
+      </div>
+    </div>
   </section>
-
-  <section id="ch-off" aria-labelledby="h-off">
-    <h2 id="h-off">8 · Off</h2>
-    <p>The last detent switches the site off. Any key wakes it.</p>
-    <button type="button" class="gl-only" data-verb="POWER">Power off or on</button>
-  </section>
-
-  <footer class="fb-only"><p>Renders: Blender Cycles from the same model. Built with OpenSCAD, Blender and Three.js; set in Inter.</p></footer>
 </main>
+
+<div id="track" aria-hidden="true"></div>
+<div class="scroll-cue" aria-hidden="true"><span>Scroll</span><i></i></div>
+
 <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

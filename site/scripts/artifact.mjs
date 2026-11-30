@@ -6,7 +6,7 @@ import path from 'node:path';
 const dir = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', 'dist-artifact');
 const idx = path.join(dir, 'index.html');
 let html = fs.readFileSync(idx, 'utf8');
-const title = (html.match(/<title>([^<]*)<\/title>/) || [, 'Smart Bottle'])[1].split(' — ')[0];
+const title = (html.match(/<title>([^<]*)<\/title>/) || [, 'Osmolality+'])[1].split(' — ')[0];
 const strip = [/<!doctype html>\s*/i, /<html[^>]*>\s*/i, /<\/html>\s*/i, /<head>\s*/i, /<\/head>\s*/i, /<body[^>]*>\s*/i, /<\/body>\s*/i,
   /<meta charset[^>]*>\s*/i, /<meta name="viewport"[^>]*>\s*/i, /<title>[^<]*<\/title>\s*/i, /<meta name="theme-color"[^>]*>\s*/i,
   /<meta name="description"[^>]*>\s*/i, /<link rel="icon"[^>]*>\s*/i];
@@ -22,6 +22,10 @@ css = css.replace(/,\s*url\([^)]*\.woff\)\s*format\(["']woff["']\)/g, '');   // 
 if (/url\((?!data:)/.test(css)) throw new Error('stylesheet still references a file: ' + css.match(/url\((?!data:)[^)]*\)/)[0]);
 html = html.replace(link[0], () => `<style>${css}</style>`);
 html = `<title>${title}</title>\n` + html;
+// the host's page wrapper may not declare UTF-8 (the charset meta is stripped above), so write
+// every non-ASCII character as an HTML entity; none sit inside the inline <style>/<script>.
+if (/<(style|script)[^>]*>[^<]*[^\x00-\x7f]/.test(html)) throw new Error('non-ASCII inside inline style/script');
+html = html.replace(/[^\x00-\x7f]/gu, (c) => `&#${c.codePointAt(0)};`);
 fs.writeFileSync(idx, html);
 fs.rmSync(cssFile);
 for (const f of fs.readdirSync(path.join(dir, 'assets'))) if (/\.woff2?$/.test(f)) fs.rmSync(path.join(dir, 'assets', f));

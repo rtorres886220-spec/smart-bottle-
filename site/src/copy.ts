@@ -2,7 +2,7 @@
 // is checked in one place (tests/site.js counts it). All telemetry is FAKE demo data (STATUS: FAKE).
 // No capacity figure anywhere until the owner decides §17.4.
 
-export const BRAND = 'SMART BOTTLE'; // placeholder name (§17.3)
+export const BRAND = 'HYGIEIA'; // owner decision 2026-11-30 (§17.3); trademark not cleared (STATUS)
 
 export type ChapterId = 'home' | 'grip' | 'sweat' | 'pour' | 'anatomy' | 'inside' | 'pair' | 'off';
 

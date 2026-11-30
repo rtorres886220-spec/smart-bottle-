@@ -19,7 +19,7 @@ let css = fs.readFileSync(cssFile, 'utf8');
 css = css.replace(/,\s*url\([^)]*\.woff\)\s*format\(["']woff["']\)/g, '');   // woff2 (inlined) is enough
 if (/url\((?!data:)/.test(css)) throw new Error('stylesheet still references a file: ' + css.match(/url\((?!data:)[^)]*\)/)[0]);
 html = html.replace(link[0], () => `<style>${css}</style>`);
-html = '<title>Smart Bottle 3D</title>\n' + html;
+html = '<title>Hygieia 3D</title>\n' + html;
 fs.writeFileSync(idx, html);
 fs.rmSync(cssFile);
 for (const f of fs.readdirSync(path.join(dir, 'assets'))) if (/\.woff2?$/.test(f)) fs.rmSync(path.join(dir, 'assets', f));

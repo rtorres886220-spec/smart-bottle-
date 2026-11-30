@@ -12,7 +12,7 @@ export function showFallback(reason: string) {
   html.classList.remove('gl', 'booting'); html.classList.add('no-gl');
   html.dataset.fallback = reason;
   document.getElementById('gl')?.remove();
-  document.title = 'SMART BOTTLE — concept';
+  document.title = 'HYGIEIA — concept';
 }
 
 export class LostSignal {

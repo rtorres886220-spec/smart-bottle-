@@ -1,4 +1,33 @@
-# SmartBottle — STATUS (site build + pass 9 audits, updated 2026-11-29)
+# SmartBottle — STATUS (brand pass 2026-11-30; site build + pass 9 audits 2026-11-29)
+
+## Brand pass (2026-11-30): name Hygieia, custom white wordmark
+Owner decision: brand name **Hygieia**, custom letterforms for the hydration / osmosis idea, white. Recorded in DECISIONS.md.
+
+**What was built**
+- `brand/make_wordmark.py` draws six custom letters (A E G H I Y) from one set of parameters: monoline strokes with round "liquid" ends; every crossbar (H, E, A, G spur) floats free of its stems on one shared "membrane" line with a pore gap at each end (water through a membrane); the Y forks on that line; the A apex is a sharp droplet tip.
+- Outputs: `brand/hygieia-wordmark.svg` (white), `brand/HygieiaMembrane.ttf` + `.woff2` (a font with only those six letters; lower case maps to the same), `site/src/wordmark.ts`, and the fallback `<h1>` in site/index.html (between `<!--wordmark-->` markers). Re-run the script after any change to the letters.
+- Site: top-bar wordmark (16 px high, #FFFFFF, screen-reader text "Hygieia"), fallback `<h1>` wordmark, tab title `… · HYGIEIA`, `<title>`/og:title `HYGIEIA — concept`, meta description, artifact title `Hygieia 3D`.
+- Not changed: file and part names (`SmartBottle.glb`, `cad/SmartBottle.scad`, pipeline, kit, preview), the OLED (it never showed the brand), the favicon (live level ring), the model (the SCAD spec says no logos on the model).
+
+**PROVEN**
+- `python3 brand/make_wordmark.py` → `wordmark 4584 x 724 units, path 3049 chars`. The font loads in Chromium (`document.fonts.check('48px HM')` → true); specimen screenshot inspected.
+- `cd site && npm run build` → `tsc` clean; JS gzip 199,187 B. On the same tree without this change it is 197,207 B, so the wordmark adds 1,980 B (budget 307,200 B).
+- Playwright, built site, 1440×900 and 390×844 at 2×: top-bar wordmark 101×16 px, colour rgb(255, 255, 255), title `39°F · 72% · HYGIEIA`, overflowX 0. JS off: `<h1>` wordmark 324×51 (desktop) / 172×27 (phone), white, title `HYGIEIA — concept`. Screenshots inspected.
+- `cd tests && node site.js --shots`: see the result line below (filled in after the run).
+
+**Found, not caused by this change (present on the unchanged tree too)**
+- axe `color-contrast` on the active chapter chip `button[data-d="0"]`: #F5F7FA on #00E5FF = 1.43:1. Reproduced 3/3 with and without the brand change.
+- `desktop C6 form pinned on screen, submit -> PAIRED` fails on both trees.
+
+**UNPROVEN**
+- Trademark clearance. Web search found several HYGIEIA marks: Hygieia, Inc. (Class 10 medical apparatus), JCS-Echigo (detergents), The Dreaming Company (Class 3) and **Hygieia Hydration LLC** (Johns Creek, GA; one USPTO filing, goods not shown; markinton.com is blocked from this container). No source checked the USPTO record. A health-adjacent hydration product next to those marks is a real risk until a USPTO search (classes 9, 10, 21) clears it.
+- Small-size read: at 16 px high the pore gaps are about 1 px; the letters stay legible, but the membrane detail only shows from about 30 px up.
+- The live claude.ai artifact was not rebuilt or republished in this pass.
+
+**FAKE**: none added.
+**Locks touched**: created DECISIONS.md with the brand-name and wordmark decisions (owner's instruction). No DESIGN_SPEC.md exists yet.
+**Next action**: owner runs a USPTO search for HYGIEIA in classes 9, 10 and 21 (Hygieia Hydration LLC first) before any spend on domain, packaging or ads.
+
 
 ## Site: "The Object Is the Interface" (SITE_PROMPT.md, all milestones M1–M6 in one pass)
 Built on the owner's instruction to execute the full prompt; the prompt's "stop for review after M1" was overridden by that instruction.
@@ -9,7 +38,7 @@ Locks not loaded (no DECISIONS.md / DESIGN_SPEC.md); §10 of SITE_PROMPT.md is t
 |---|---|---|---|
 | 17.1 | What the site converts to | Launch **waitlist email**; no endpoint configured, so the form is a labelled demo (JS: `PAIRED · DEMO · NOTHING WAS SENT`, no request; no-JS: disabled with a note) | `VITE_FORM_ENDPOINT` (site/.env.example), copy in site/src/state.ts + index.html |
 | 17.2 | Hosting | Both: static host (`site/dist`, relative paths) and a claude.ai artifact build (`npm run artifact` → `site/dist-artifact`), published privately at https://claude.ai/artifact/VRS41WM7HysiXzVZcfqaDs (v1, version id 1795928331-f5f4) | site/README.md "claude.ai artifact"; site/scripts/artifact.mjs |
-| 17.3 | Product name | `SMART BOTTLE` placeholder (FAKE) | `BRAND` in site/src/copy.ts |
+| 17.3 | Product name | **Hygieia** (owner decision 2026-11-30; see the brand pass above) | `BRAND` in site/src/copy.ts, brand/make_wordmark.py |
 | 17.4 | Capacity | No capacity anywhere (test 10 enforces) | — |
 | 17.5 | Liquid colours / ring | §9 proposed colours used; GLB ring emission 3.5 unchanged, site-side selective bloom on #17/#20 | site/src/copy.ts LIQUIDS; BLOOM_PARTS in main.ts |
 
@@ -49,7 +78,6 @@ Locks not loaded (no DECISIONS.md / DESIGN_SPEC.md); §10 of SITE_PROMPT.md is t
 
 ### FAKE (labelled)
 - All telemetry, scan and liquid readings on the screen (`DEMO DATA` footer on every screen showing numbers; `CONCEPT · DEMO DATA` tag in every state).
-- Brand name `SMART BOTTLE` (placeholder).
 - PAIR result while no endpoint is set (`PAIRED · DEMO · NOTHING WAS SENT`).
 
 ### Locks touched

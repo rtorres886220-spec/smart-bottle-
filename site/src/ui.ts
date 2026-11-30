@@ -2,6 +2,7 @@
 // set of visible, focusable controls: a top bar (brand, sound, help), a guide bar that always says what you can do
 // right now with a button for every gesture, a chapter bar (one press opens any chapter), the exploded-view part
 // callouts, and pointer hints. Every gesture on the bottle still works; these are the obvious route to the same verbs.
+import { wordmarkSvg } from './wordmark';
 import { BLURB, CHAPTERS, FIXED, LIQUIDS, LiquidId, PARTS } from './copy';
 import type { StateId, Verb } from './state';
 
@@ -64,7 +65,7 @@ export class Ui {
   constructor(private host: { dispatch(v: Verb): void; touch: boolean; form: HTMLFormElement; focusChange(on: boolean): void; hover(n: number): void }) {
     const T = host.touch;
     // top bar
-    const brand = h('div', { class: 'brand' }, `<b>SMART BOTTLE</b><span>${cap(FIXED.concept.toLowerCase())}</span>`);
+    const brand = h('div', { class: 'brand' }, `${wordmarkSvg('wordmark')}<b class="sr-only">Hygieia</b><span>${cap(FIXED.concept.toLowerCase())}</span>`);
     this.helpBtn.innerHTML = `${ICON.help}<span>Help</span>`; this.helpBtn.setAttribute('aria-label', 'Help: how to use this page');
     const tools = h('div', { class: 'tools' }); tools.append(this.soundBtn, this.helpBtn);
     this.top.append(brand, tools);

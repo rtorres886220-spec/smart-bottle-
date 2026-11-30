@@ -269,7 +269,7 @@ Save screenshots of every state to `tests/out/site/` (deviceScaleFactor 2 for th
 
 1. **What does the site convert to?** Pre-order/waitlist email, portfolio contact ("hire the maker"), or web-kit download. This drives C6 PAIR and the fallback form. Needed by M5.
 2. **Hosting:** a static host (Netlify/Vercel/GitHub Pages) or a claude.ai artifact (CSP split files, §14.6). Needed by M1.
-3. **Product name** for the title, OLED and OG tags. Until then use `SMART BOTTLE`, labelled as a placeholder in STATUS.
+3. **Product name** for the title, OLED and OG tags. **Decided 2026-11-30: Hygieia** (DECISIONS.md), shown as the custom white "Membrane" wordmark (brand/). Was `SMART BOTTLE`.
 4. **Capacity claim:** resize the model to 710 mL, or relabel to ~585 mL. Until decided, no capacity appears on the site.
 5. **Liquid colours** (§9) and ring brightness (STATUS open decision).
 

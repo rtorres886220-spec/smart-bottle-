@@ -1,5 +1,20 @@
 # SmartBottle — STATUS (launch site, updated 2026-11-30)
 
+## Cloudflare Pages build fix (2026-11-30)
+Locks not loaded (no DECISIONS.md / DESIGN_SPEC.md). No locks touched.
+
+### PROVEN
+- Cause: the Pages build ran at the repo root, auto-ran `pip install -r requirements.txt`, and failed on `pillow==13.0.0.post1`, which is not on PyPI (newest is 13.0.0; `pip index versions pillow`). The site itself needs no Python.
+- `requirements.txt`: pillow → 13.0.0. `pip install --dry-run --python-version 3.14 --only-binary=:all: -r requirements.txt` resolves every pin (numpy 2.5.3, scipy 1.18.1, trimesh 5.2.2, rtree 1.4.1, pillow 13.0.0, pygltflib 1.16.5).
+- Fresh clone → `cd site && npm ci && npm run build` → exit 0, all size budgets OK, `site/dist` = 23 files, none over Pages' 25 MiB per-file limit (largest bottle.hi.glb 4,437,568 B).
+- Added `site/.nvmrc` (Node 22) and the Pages settings to `site/README.md` → Deploy.
+
+### UNPROVEN
+- A Cloudflare Pages build with Root directory `site` (needs the dashboard change; not run from here).
+
+### Next action
+- In Pages → Settings → Build: Root directory `site`, Build command `npm run build`, Output `dist`; then retry the deployment.
+
 ## Ring + cap-screen clarity pass (2026-11-30)
 Locks not loaded (no DECISIONS.md / DESIGN_SPEC.md). The owner approved the geometry edits to P17 / P20 / P21.
 

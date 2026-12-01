@@ -3,16 +3,21 @@
 A single scroll-driven page: one three.js scene of the bottle, choreographed through six acts by scroll
 (Lenis → GSAP ScrollTrigger → `src/choreo.ts`), ending with the specs and the Reserve form.
 
-## Deploy (Cloudflare Pages)
+## Deploy (Cloudflare Worker, auto-deploy from GitHub)
+
+The site is a Cloudflare Worker serving `dist/` as static assets (`wrangler.jsonc`). In the Cloudflare dashboard,
+open the Worker → Settings → Builds, connect this repository, and set:
 
 | Setting | Value |
 |---|---|
-| Root directory | *(empty: repo root)* |
+| Branch | `main` |
+| Root directory | `/` |
 | Build command | `npm run build` |
-| Build output directory | `dist` |
-| Environment variables | `BRAND_NAME`, `SITE_URL`, `WAITLIST_ENDPOINT` (below) |
+| Deploy command | `npx wrangler deploy` |
+| Build variables | `BRAND_NAME`, `SITE_URL`, `WAITLIST_ENDPOINT` (below) |
 
-Node 22 (`.nvmrc`). `dist/` is static with relative paths, so any static host works.
+The Worker's name in the dashboard must equal `"name"` in `wrangler.jsonc`. After that, every merge to `main`
+rebuilds and publishes the site. Node 22 (`.nvmrc`).
 
 ## Run
 
